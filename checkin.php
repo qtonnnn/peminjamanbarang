@@ -301,9 +301,6 @@
   </div>
 
   <script>
-    const ATTENDANCE_KEY = "makasi_attendance_v1";
-    const MEMBERS_KEY = "makasi_members_v1";
-    const QR_SESSIONS_KEY = "makasi_qr_sessions_v1";
     const THEME_KEY = "makasi_theme_v1";
 
     const themeToggle = document.querySelector("#theme-toggle");
@@ -337,10 +334,27 @@
       })[character]);
     }
 
-    function currentTimeString(date = new Date()) {
-      const hours = String(date.getHours()).padStart(2, "0");
-      const minutes = String(date.getMinutes()).padStart(2, "0");
-      return `${hours}:${minutes}`;
+    async function api(action, params = {}) {
+      const query = new URLSearchParams(Object.assign({ action }, params));
+      const response = await fetch(`api.php?${query.toString()}`);
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || data.error) {
+        throw new Error((data && data.error) || "Permintaan ke server gagal.");
+      }
+      return data;
+    }
+
+    async function apiPost(action, body) {
+      const response = await fetch(`api.php?action=${encodeURIComponent(action)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || data.error) {
+        throw new Error((data && data.error) || "Permintaan ke server gagal.");
+      }
+      return data;
     }
 
     function formatDate(value) {
@@ -352,15 +366,6 @@
         month: "long",
         year: "numeric"
       }).format(date);
-    }
-
-    function readJson(key, fallback) {
-      try {
-        const raw = window.localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch {
-        return fallback;
-      }
     }
 
     function showSuccessView(member, date, session, timeText, alreadyRecorded) {
@@ -383,16 +388,21 @@
         </div>`;
     }
 
-    function initCheckIn() {
+    async function initCheckIn() {
       const params = new URLSearchParams(window.location.search);
       const date = params.get("date") || "";
       const session = params.get("session") || "";
       const token = params.get("token") || "";
 
-      const qrSessions = readJson(QR_SESSIONS_KEY, {});
-      const expectedToken = qrSessions[`${date}::${session}`];
+      let valid = false;
+      try {
+        const result = await api("checkin_session", { date, session, token });
+        valid = Boolean(result.valid);
+      } catch {
+        valid = false;
+      }
 
-      if (!date || !session || !token || expectedToken !== token) {
+      if (!valid) {
         panel.innerHTML = `
           <div class="notice" role="alert">
             <strong>Sesi QR tidak valid atau sudah kedaluwarsa</strong>
@@ -420,7 +430,7 @@
       const feedback = document.querySelector("#checkin-feedback");
       nimInput.focus();
 
-      form.addEventListener("submit", (event) => {
+      form.addEventListener("submit", async (event) => {
         event.preventDefault();
         const nim = nimInput.value.trim();
         if (!nim) {
@@ -430,63 +440,21 @@
           return;
         }
 
-        const members = readJson(MEMBERS_KEY, []);
-        const member = Array.isArray(members)
-          ? members.find((m) => m && String(m.nim).trim().toLowerCase() === nim.toLowerCase())
-          : null;
-
-        if (!member) {
+        let result;
+        try {
+          result = await apiPost("attendance.checkin", { date, session, token, nim });
+        } catch (error) {
           feedback.innerHTML = `
             <div class="notice" role="alert">
               <strong>Absensi ditolak</strong>
-              <p>NIM "${escapeHtml(nim)}" tidak terdaftar di database sie perlengkapan. Silakan periksa kembali dan ulangi input.</p>
+              <p>${escapeHtml(error.message)}</p>
             </div>`;
           nimInput.select();
           nimInput.focus();
           return;
         }
 
-        const records = readJson(ATTENDANCE_KEY, []);
-        const list = Array.isArray(records) ? records : [];
-        const existing = list.find(
-          (r) => r && r.date === date && r.session === session && (
-            (r.nim && String(r.nim).toLowerCase() === nim.toLowerCase()) ||
-            String(r.name || "").toLowerCase() === String(member.name || "").toLowerCase()
-          )
-        );
-
-        if (existing) {
-          showSuccessView(member, date, session, existing.checkIn || "", true);
-          return;
-        }
-
-        const nowTime = currentTimeString();
-        const nextId = list.reduce((maxId, item) => Math.max(maxId, Number(item.id) || 0), 0) + 1;
-        list.push({
-          id: nextId,
-          date,
-          session,
-          nim: member.nim,
-          name: member.name,
-          role: member.role || "",
-          status: "Hadir",
-          checkIn: nowTime,
-          checkOut: "",
-          note: `Check-in QR (NIM: ${member.nim})`
-        });
-
-        try {
-          window.localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(list));
-        } catch {
-          feedback.innerHTML = `
-            <div class="notice" role="alert">
-              <strong>Gagal menyimpan</strong>
-              <p>Penyimpanan lokal browser penuh atau tidak tersedia.</p>
-            </div>`;
-          return;
-        }
-
-        showSuccessView(member, date, session, nowTime, false);
+        showSuccessView(result.member, result.date, result.session, result.checkIn || "", result.already);
       });
     }
 

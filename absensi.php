@@ -922,30 +922,30 @@
 <body>
   <div class="page-shell">
     <header class="topbar">
-      <a class="wordmark" href="index.html">Peminjaman barang</a>
+      <a class="wordmark" href="index.php">Peminjaman barang</a>
       <div class="topbar-actions">
         <nav class="main-nav" aria-label="Navigasi halaman">
-          <a class="nav-link" href="dashboard.html">
+          <a class="nav-link" href="dashboard.php">
             <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
             <span>Dashboard</span>
             <span class="nav-badge nav-badge--alert" data-badge="dashboard" hidden></span>
           </a>
-          <a class="nav-link" href="index.html#rencana-pengembalian">
+          <a class="nav-link" href="index.php#rencana-pengembalian">
             <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M9 11h6"/><path d="M9 15h4"/></svg>
             <span>Aktif</span>
             <span class="nav-badge" data-badge="active" hidden></span>
           </a>
-          <a class="nav-link nav-link--primary" href="index.html">
+          <a class="nav-link nav-link--primary" href="index.php">
             <span class="nav-icon-wrap" aria-hidden="true"><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
             <span>Catat</span>
             <span class="nav-badge" data-badge="today" hidden></span>
           </a>
-          <a class="nav-link" href="riwayatpeminjamanbarang.html">
+          <a class="nav-link" href="riwayatpeminjamanbarang.php">
             <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
             <span>Riwayat</span>
             <span class="nav-badge" data-badge="history" hidden></span>
           </a>
-          <a class="nav-link" href="absensi.html" aria-current="page">
+          <a class="nav-link" href="absensi.php" aria-current="page">
             <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="m16 11 2 2 4-4"/></svg>
             <span>Absensi</span>
             <span class="nav-badge" data-badge="attendance" hidden></span>
@@ -957,7 +957,7 @@
 
     <main id="atas">
       <section class="intro" aria-labelledby="page-title">
-        <p class="draft-note">Draf tampilan tanpa arahan visual. Data disimpan di penyimpanan lokal browser (localStorage).</p>
+        <p class="draft-note">Data absensi tersimpan di database MySQL.</p>
         <h1 id="page-title">Absensi sie perlengkapan</h1>
         <p class="intro-copy">Catat kehadiran anggota sie perlengkapan per tanggal dan sesi acara agar pembagian tugas jaga serta logistik tetap terpantau.</p>
       </section>
@@ -1002,13 +1002,13 @@
       <section class="qr-grid" aria-label="QR Code absensi dan daftar NIM">
         <div class="panel-box">
           <h2>QR Code absensi sesi</h2>
-          <p class="panel-copy">Buat QR Code untuk tanggal dan sesi terpilih. User yang scan akan diarahkan ke halaman input NIM (mode debugging localStorage).</p>
+          <p class="panel-copy">Buat QR Code untuk tanggal dan sesi terpilih. User yang scan akan diarahkan ke halaman input NIM.</p>
           <button class="btn btn--primary" id="generate-qr-btn" type="button">Buat QR Absensi</button>
           <div class="qr-preview" id="qr-preview" hidden>
             <div class="qr-canvas-box" id="qr-canvas-box" aria-label="QR Code absensi"></div>
             <div class="qr-meta">
               <p class="qr-url" id="qr-url-text"></p>
-              <a class="btn" id="qr-test-link" href="checkin.html" target="_blank" rel="noopener noreferrer">Buka halaman check-in</a>
+              <a class="btn" id="qr-test-link" href="checkin.php" target="_blank" rel="noopener noreferrer">Buka halaman check-in</a>
             </div>
           </div>
         </div>
@@ -1078,7 +1078,7 @@
           </div>
 
           <div class="form-footer">
-            <p class="privacy-note">Catatan absensi disimpan per tanggal dan sesi di browser ini.</p>
+            <p class="privacy-note">Catatan absensi disimpan per tanggal dan sesi di database MySQL.</p>
             <button class="btn btn--primary" type="submit">Simpan kehadiran</button>
           </div>
         </form>
@@ -1119,22 +1119,19 @@
         <div id="attendance-content" aria-live="polite">
           <div class="state-box">
             <h3>Memuat daftar absensi</h3>
-            <p>Sedang membaca catatan kehadiran dari browser.</p>
+            <p>Sedang membaca catatan kehadiran dari database.</p>
           </div>
         </div>
       </section>
     </main>
 
     <footer class="page-footer">
-      Draf antarmuka admin sie perlengkapan. Data absensi dan peminjaman barang tersimpan secara lokal di browser.
+      Data absensi dan peminjaman barang tersimpan pada database MySQL.
     </footer>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
   <script>
-    const ATTENDANCE_KEY = "makasi_attendance_v1";
-    const MEMBERS_KEY = "makasi_members_v1";
-    const QR_SESSIONS_KEY = "makasi_qr_sessions_v1";
     const THEME_KEY = "makasi_theme_v1";
 
     const themeToggle = document.querySelector("#theme-toggle");
@@ -1172,7 +1169,53 @@
     let members = [];
     let qrSessions = {};
     let loadError = "";
-    let nextId = 1;
+
+    async function api(action, body) {
+      const options = body
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+        : undefined;
+      const response = await fetch(`api.php?action=${encodeURIComponent(action)}`, options);
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || data.error) {
+        throw new Error((data && data.error) || "Permintaan ke server gagal.");
+      }
+      return data;
+    }
+
+    async function loadData() {
+      loadError = "";
+      try {
+        const [attendanceList, memberList, sessionMap] = await Promise.all([
+          api("attendance"),
+          api("members"),
+          api("qr_sessions")
+        ]);
+        records = attendanceList;
+        members = memberList;
+        qrSessions = sessionMap;
+      } catch (error) {
+        records = [];
+        members = [];
+        qrSessions = {};
+        loadError = error.message;
+      }
+    }
+
+    async function refreshRecords() {
+      try {
+        records = await api("attendance");
+      } catch (error) {
+        window.alert(error.message);
+      }
+    }
+
+    async function refreshMembers() {
+      try {
+        members = await api("members");
+      } catch (error) {
+        window.alert(error.message);
+      }
+    }
 
     function localDateString(date = new Date()) {
       const year = date.getFullYear();
@@ -1205,71 +1248,6 @@
       }
     }
 
-    function loadRecords() {
-      loadError = "";
-      try {
-        const raw = window.localStorage.getItem(ATTENDANCE_KEY);
-        if (!raw) {
-          records = [];
-          nextId = 1;
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) {
-          throw new Error("Format data absensi tidak valid.");
-        }
-        records = parsed;
-        nextId = records.reduce((maxId, item) => Math.max(maxId, Number(item.id) || 0), 0) + 1;
-      } catch {
-        records = [];
-        loadError = "Data absensi di browser tidak dapat dibaca atau formatnya rusak.";
-      }
-    }
-
-    function saveRecords() {
-      try {
-        window.localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(records));
-      } catch {
-        // Ignore storage errors
-      }
-    }
-
-    function loadMembers() {
-      try {
-        const raw = window.localStorage.getItem(MEMBERS_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        members = Array.isArray(parsed) ? parsed : [];
-      } catch {
-        members = [];
-      }
-    }
-
-    function saveMembers() {
-      try {
-        window.localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
-      } catch {
-        // Ignore storage errors
-      }
-    }
-
-    function loadQrSessions() {
-      try {
-        const raw = window.localStorage.getItem(QR_SESSIONS_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        qrSessions = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-      } catch {
-        qrSessions = {};
-      }
-    }
-
-    function saveQrSessions() {
-      try {
-        window.localStorage.setItem(QR_SESSIONS_KEY, JSON.stringify(qrSessions));
-      } catch {
-        // Ignore storage errors
-      }
-    }
-
     function renderRoster() {
       if (members.length === 0) {
         rosterListEl.innerHTML = `<li class="roster-item"><span>Belum ada NIM terdaftar. Tambahkan NIM di atas sebelum uji coba scan QR.</span></li>`;
@@ -1296,7 +1274,7 @@
         qrPreview.hidden = true;
         return;
       }
-      const checkInUrl = new URL("checkin.html", window.location.href);
+      const checkInUrl = new URL("checkin.php", window.location.href);
       checkInUrl.searchParams.set("date", sessionDateInput.value);
       checkInUrl.searchParams.set("session", sessionNameSelect.value);
       checkInUrl.searchParams.set("token", token);
@@ -1362,27 +1340,12 @@
       return "";
     }
 
-    function updateNavBadges() {
-      const today = localDateString();
-      const counts = {
-        dashboard: 0,
-        active: 0,
-        today: 0,
-        history: 0,
-        attendance: records.filter((item) => item && item.date === today && item.status === "Hadir").length
-      };
+    async function updateNavBadges() {
+      let counts;
       try {
-        const rawEntries = window.localStorage.getItem("makasi_borrow_entries_v1");
-        const parsedEntries = rawEntries ? JSON.parse(rawEntries) : [];
-        if (Array.isArray(parsedEntries)) {
-          const activeList = parsedEntries.filter((item) => item && !item.returnedDate);
-          counts.dashboard = activeList.filter((item) => item.returnDate <= today).length;
-          counts.active = activeList.length;
-          counts.today = parsedEntries.filter((item) => item && item.borrowDate === today).length;
-          counts.history = parsedEntries.filter((item) => Boolean(item && item.returnedDate)).length;
-        }
+        counts = await api("counts");
       } catch {
-        // Leave borrow badges hidden when unreadable
+        counts = { dashboard: 0, active: 0, today: 0, history: 0, attendance: 0 };
       }
       document.querySelectorAll("[data-badge]").forEach((badge) => {
         const value = counts[badge.dataset.badge] || 0;
@@ -1521,7 +1484,7 @@
       }
     });
 
-    attendanceForm.addEventListener("submit", (event) => {
+    attendanceForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!attendanceForm.reportValidity()) return;
 
@@ -1534,66 +1497,57 @@
         return;
       }
 
-      const status = String(formData.get("member-status"));
-      const checkIn = String(formData.get("check-in-time") || "");
+      try {
+        await api("attendance.create", {
+          date: sessionDateInput.value,
+          session: sessionNameSelect.value,
+          name: memberName,
+          role: String(formData.get("member-role")).trim(),
+          status: String(formData.get("member-status")),
+          checkIn: String(formData.get("check-in-time") || ""),
+          note: String(formData.get("member-note")).trim()
+        });
+        await refreshRecords();
+      } catch (error) {
+        window.alert(error.message);
+        return;
+      }
 
-      records.push({
-        id: nextId++,
-        date: sessionDateInput.value,
-        session: sessionNameSelect.value,
-        name: memberName,
-        role: String(formData.get("member-role")).trim(),
-        status,
-        checkIn,
-        checkOut: "",
-        note: String(formData.get("member-note")).trim()
-      });
-
-      saveRecords();
       attendanceForm.reset();
       memberStatusSelect.value = "Hadir";
       checkInTimeInput.value = currentTimeString();
       renderAttendance();
     });
 
-    copyRosterBtn.addEventListener("click", () => {
+    copyRosterBtn.addEventListener("click", async () => {
       const currentDate = sessionDateInput.value;
       const currentSession = sessionNameSelect.value;
       const otherRecords = records.filter((item) => item.date !== currentDate || item.session !== currentSession);
       if (otherRecords.length === 0) return;
 
       const lastRecord = otherRecords[otherRecords.length - 1];
-      const sourceRoster = otherRecords.filter(
-        (item) => item.date === lastRecord.date && item.session === lastRecord.session
-      );
-      const existingNames = new Set(getSessionRecords().map((item) => item.name.toLowerCase()));
-
-      let added = 0;
-      sourceRoster.forEach((member) => {
-        if (existingNames.has(member.name.toLowerCase())) return;
-        records.push({
-          id: nextId++,
+      let result;
+      try {
+        result = await api("attendance.copy_roster", {
           date: currentDate,
           session: currentSession,
-          name: member.name,
-          role: member.role,
-          status: "Belum dicek",
-          checkIn: "",
-          checkOut: "",
-          note: ""
+          sourceDate: lastRecord.date,
+          sourceSession: lastRecord.session
         });
-        added += 1;
-      });
+        await refreshRecords();
+      } catch (error) {
+        window.alert(error.message);
+        return;
+      }
 
-      if (added > 0) {
-        saveRecords();
+      if (result.added > 0) {
         renderAttendance();
       } else {
         window.alert("Semua anggota dari sesi terakhir sudah ada di sesi ini.");
       }
     });
 
-    attendanceContent.addEventListener("click", (event) => {
+    attendanceContent.addEventListener("click", async (event) => {
       if (!(event.target instanceof Element)) return;
       const btn = event.target.closest("button[data-action]");
       if (!btn) return;
@@ -1607,31 +1561,32 @@
       }
 
       const id = Number(btn.dataset.id);
-      const index = records.findIndex((item) => Number(item.id) === id);
-      if (index === -1) return;
+      const item = records.find((entry) => Number(entry.id) === id);
+      if (!item) return;
 
-      const item = records[index];
-      if (action === "mark-present") {
-        item.status = "Hadir";
-        if (!item.checkIn) item.checkIn = currentTimeString();
-        saveRecords();
-        renderAttendance();
-      } else if (action === "mark-absent") {
-        item.status = "Tidak hadir";
-        item.checkIn = "";
-        item.checkOut = "";
-        saveRecords();
-        renderAttendance();
-      } else if (action === "checkout") {
-        item.checkOut = currentTimeString();
-        saveRecords();
-        renderAttendance();
-      } else if (action === "delete") {
-        if (!window.confirm(`Hapus catatan absensi "${item.name}"?`)) return;
-        records.splice(index, 1);
-        saveRecords();
-        renderAttendance();
+      try {
+        if (action === "mark-present") {
+          await api("attendance.update", {
+            id: item.id,
+            status: "Hadir",
+            checkIn: item.checkIn || currentTimeString()
+          });
+        } else if (action === "mark-absent") {
+          await api("attendance.update", { id: item.id, status: "Tidak hadir", checkIn: "", checkOut: "" });
+        } else if (action === "checkout") {
+          await api("attendance.update", { id: item.id, checkOut: currentTimeString() });
+        } else if (action === "delete") {
+          if (!window.confirm(`Hapus catatan absensi "${item.name}"?`)) return;
+          await api("attendance.delete", { id: item.id });
+        } else {
+          return;
+        }
+        await refreshRecords();
+      } catch (error) {
+        window.alert(error.message);
+        return;
       }
+      renderAttendance();
     });
 
     [sessionDateInput, sessionNameSelect, searchMemberInput, filterStatusSelect].forEach((el) => {
@@ -1643,11 +1598,19 @@
       el.addEventListener("change", renderCurrentQr);
     });
 
-    generateQrBtn.addEventListener("click", () => {
+    generateQrBtn.addEventListener("click", async () => {
       const key = sessionKey(sessionDateInput.value, sessionNameSelect.value);
       if (!qrSessions[key]) {
-        qrSessions[key] = Math.random().toString(36).slice(2, 10);
-        saveQrSessions();
+        try {
+          const result = await api("qr_session.create", {
+            date: sessionDateInput.value,
+            session: sessionNameSelect.value
+          });
+          qrSessions[key] = result.token;
+        } catch (error) {
+          window.alert(error.message);
+          return;
+        }
       }
       renderCurrentQr();
     });
@@ -1661,44 +1624,56 @@
       });
     });
 
-    rosterForm.addEventListener("submit", (event) => {
+    rosterForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!rosterForm.reportValidity()) return;
       const formData = new FormData(rosterForm);
-      const nim = String(formData.get("roster-nim")).trim();
-      const name = String(formData.get("roster-name")).trim();
-      const role = String(formData.get("roster-role")).trim();
-      if (members.some((m) => m.nim.toLowerCase() === nim.toLowerCase())) {
-        window.alert(`NIM "${nim}" sudah terdaftar.`);
+      try {
+        await api("member.create", {
+          nim: String(formData.get("roster-nim")).trim(),
+          name: String(formData.get("roster-name")).trim(),
+          role: String(formData.get("roster-role")).trim()
+        });
+        await refreshMembers();
+      } catch (error) {
+        window.alert(error.message);
         return;
       }
-      members.push({ nim, name, role });
-      saveMembers();
       rosterForm.reset();
       renderRoster();
     });
 
-    rosterListEl.addEventListener("click", (event) => {
+    rosterListEl.addEventListener("click", async (event) => {
       if (!(event.target instanceof Element)) return;
       const btn = event.target.closest('button[data-action="delete-member"]');
       if (!btn) return;
-      const nim = btn.dataset.nim;
-      members = members.filter((m) => m.nim !== nim);
-      saveMembers();
+      try {
+        await api("member.delete", { nim: btn.dataset.nim });
+        await refreshMembers();
+      } catch (error) {
+        window.alert(error.message);
+        return;
+      }
       renderRoster();
     });
 
     exportCsvBtn.addEventListener("click", exportCsv);
     printAttendanceBtn.addEventListener("click", () => window.print());
 
-    clearSessionBtn.addEventListener("click", () => {
+    clearSessionBtn.addEventListener("click", async () => {
       const sessionRecords = getSessionRecords();
       if (sessionRecords.length === 0) return;
       if (!window.confirm(`Hapus seluruh ${sessionRecords.length} catatan absensi pada sesi ini?`)) return;
-      const date = sessionDateInput.value;
-      const session = sessionNameSelect.value;
-      records = records.filter((item) => !(item.date === date && item.session === session));
-      saveRecords();
+      try {
+        await api("attendance.clear_session", {
+          date: sessionDateInput.value,
+          session: sessionNameSelect.value
+        });
+        await refreshRecords();
+      } catch (error) {
+        window.alert(error.message);
+        return;
+      }
       renderAttendance();
     });
 
@@ -1713,12 +1688,7 @@
     });
 
     window.addEventListener("storage", (event) => {
-      if (event.key === ATTENDANCE_KEY) {
-        loadRecords();
-        renderAttendance();
-      } else if (event.key === "makasi_borrow_entries_v1") {
-        updateNavBadges();
-      } else if (event.key === THEME_KEY && (event.newValue === "dark" || event.newValue === "light")) {
+      if (event.key === THEME_KEY && (event.newValue === "dark" || event.newValue === "light")) {
         applyTheme(event.newValue);
       }
     });
@@ -1726,12 +1696,13 @@
     loadSavedTheme();
     sessionDateInput.value = localDateString();
     checkInTimeInput.value = currentTimeString();
-    loadRecords();
-    loadMembers();
-    loadQrSessions();
-    renderRoster();
-    renderCurrentQr();
-    renderAttendance();
+
+    (async () => {
+      await loadData();
+      renderRoster();
+      renderCurrentQr();
+      renderAttendance();
+    })();
   </script>
 </body>
 </html>

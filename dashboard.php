@@ -844,30 +844,30 @@
 <body>
   <div class="page-shell">
     <header class="topbar">
-      <a class="wordmark" href="dashboard.html">Peminjaman barang</a>
+      <a class="wordmark" href="dashboard.php">Peminjaman barang</a>
       <div class="topbar-actions">
         <nav class="main-nav" aria-label="Navigasi halaman">
-          <a class="nav-link" href="dashboard.html" aria-current="page">
+          <a class="nav-link" href="dashboard.php" aria-current="page">
             <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
             <span>Dashboard</span>
             <span class="nav-badge nav-badge--alert" data-badge="dashboard" hidden></span>
           </a>
-          <a class="nav-link" href="index.html#rencana-pengembalian">
+          <a class="nav-link" href="index.php#rencana-pengembalian">
             <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M9 11h6"/><path d="M9 15h4"/></svg>
             <span>Aktif</span>
             <span class="nav-badge" data-badge="active" hidden></span>
           </a>
-          <a class="nav-link nav-link--primary" href="index.html">
+          <a class="nav-link nav-link--primary" href="index.php">
             <span class="nav-icon-wrap" aria-hidden="true"><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
             <span>Catat</span>
             <span class="nav-badge" data-badge="today" hidden></span>
           </a>
-          <a class="nav-link" href="riwayatpeminjamanbarang.html">
+          <a class="nav-link" href="riwayatpeminjamanbarang.php">
             <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
             <span>Riwayat</span>
             <span class="nav-badge" data-badge="history" hidden></span>
           </a>
-          <a class="nav-link" href="absensi.html">
+          <a class="nav-link" href="absensi.php">
             <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="m16 11 2 2 4-4"/></svg>
             <span>Absensi</span>
             <span class="nav-badge" data-badge="attendance" hidden></span>
@@ -879,7 +879,7 @@
 
     <main id="atas">
       <section class="intro" aria-labelledby="page-title">
-        <p class="data-note">Data dibaca dari penyimpanan lokal browser ini, bukan dari database server.</p>
+        <p class="data-note">Data dibaca dari database MySQL.</p>
         <p class="app-status" id="app-status" role="status" aria-live="polite" hidden></p>
         <h1 id="page-title">Ringkasan peminjaman</h1>
         <p class="intro-copy">Pantau barang yang masih dipinjam dan tanggal pengembaliannya.</p>
@@ -910,7 +910,7 @@
             <h2 id="attendance-title">Kehadiran hari ini</h2>
             <p>Rekap catatan dari semua sesi</p>
           </div>
-          <a class="btn" href="absensi.html">Buka absensi</a>
+          <a class="btn" href="absensi.php">Buka absensi</a>
         </div>
         <div id="attendance-content" aria-live="polite">
           <div class="state-box" role="status">
@@ -929,7 +929,7 @@
           <div id="active-content" aria-live="polite">
             <div class="state-box" role="status">
               <h3>Memuat data peminjaman</h3>
-              <p>Sedang membaca catatan dari penyimpanan browser.</p>
+              <p>Sedang membaca catatan dari database.</p>
             </div>
           </div>
         </section>
@@ -938,9 +938,9 @@
           <section class="side-section" aria-labelledby="quick-links-title">
             <h2 id="quick-links-title">Akses cepat</h2>
             <ul class="quick-links">
-              <li><a href="index.html#form-peminjaman">Catat peminjaman</a></li>
-              <li><a href="riwayatpeminjamanbarang.html">Buka riwayat pengembalian</a></li>
-              <li><a href="absensi.html">Buka absensi sie perlengkapan</a></li>
+              <li><a href="index.php#form-peminjaman">Catat peminjaman</a></li>
+              <li><a href="riwayatpeminjamanbarang.php">Buka riwayat pengembalian</a></li>
+              <li><a href="absensi.php">Buka absensi sie perlengkapan</a></li>
             </ul>
           </section>
 
@@ -949,20 +949,18 @@
             <div id="returned-content" aria-live="polite">
               <p class="side-empty">Memuat data...</p>
             </div>
-            <a class="section-link" href="riwayatpeminjamanbarang.html">Lihat seluruh riwayat</a>
+            <a class="section-link" href="riwayatpeminjamanbarang.php">Lihat seluruh riwayat</a>
           </section>
         </aside>
       </div>
     </main>
 
     <footer class="page-footer">
-      Ringkasan mengikuti catatan pada browser ini. Buka halaman riwayat untuk mencari atau mengekspor arsip.
+      Ringkasan mengikuti catatan pada database MySQL. Buka halaman riwayat untuk mencari atau mengekspor arsip.
     </footer>
   </div>
 
   <script>
-    const STORAGE_KEY = "makasi_borrow_entries_v1";
-    const ATTENDANCE_KEY = "makasi_attendance_v1";
     const THEME_KEY = "makasi_theme_v1";
     const themeToggle = document.querySelector("#theme-toggle");
     const appStatus = document.querySelector("#app-status");
@@ -975,6 +973,25 @@
     const statOverdue = document.querySelector("#stat-overdue");
     const statReturned = document.querySelector("#stat-returned");
     let entries = [];
+    let attendanceRecords = [];
+
+    async function api(action, body) {
+      const options = body
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+        : undefined;
+      const response = await fetch(`api.php?action=${encodeURIComponent(action)}`, options);
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || data.error) {
+        throw new Error((data && data.error) || "Permintaan ke server gagal.");
+      }
+      return data;
+    }
+
+    async function loadData() {
+      const [entryList, attendanceList] = await Promise.all([api("entries"), api("attendance")]);
+      entries = entryList;
+      attendanceRecords = attendanceList;
+    }
 
     function applyTheme(theme) {
       const isDark = theme === "dark";
@@ -990,66 +1007,6 @@
       } catch {
         // The current page remains usable when browser storage is unavailable.
       }
-    }
-
-    function isValidDate(value) {
-      if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-      const [year, month, day] = value.split("-").map(Number);
-      const date = new Date(`${value}T00:00:00Z`);
-      return date.getUTCFullYear() === year &&
-        date.getUTCMonth() + 1 === month &&
-        date.getUTCDate() === day;
-    }
-
-    function isBorrowEntry(value) {
-      return Boolean(
-        value &&
-        typeof value === "object" &&
-        typeof value.name === "string" &&
-        typeof value.owner === "string" &&
-        Number.isFinite(Number(value.quantity)) &&
-        isValidDate(value.borrowDate) &&
-        isValidDate(value.returnDate) &&
-        (
-          value.returnedDate === undefined ||
-          value.returnedDate === null ||
-          value.returnedDate === "" ||
-          isValidDate(value.returnedDate)
-        )
-      );
-    }
-
-    function readEntries() {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed) || !parsed.every(isBorrowEntry)) {
-        throw new Error("Format catatan peminjaman tidak valid.");
-      }
-      return parsed;
-    }
-
-    function isAttendanceRecord(value) {
-      return Boolean(
-        value &&
-        typeof value === "object" &&
-        typeof value.name === "string" &&
-        value.name.trim() &&
-        typeof value.session === "string" &&
-        value.session &&
-        isValidDate(value.date) &&
-        ["Hadir", "Terlambat", "Izin", "Tidak hadir", "Belum dicek"].includes(value.status)
-      );
-    }
-
-    function readAttendanceRecords() {
-      const raw = window.localStorage.getItem(ATTENDANCE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed) || !parsed.every(isAttendanceRecord)) {
-        throw new Error("Format data absensi tidak valid.");
-      }
-      return parsed;
     }
 
     function localDateString(date = new Date()) {
@@ -1091,8 +1048,8 @@
       activeContent.innerHTML = `
         <div class="state-box is-error" role="alert">
           <h3>Data peminjaman tidak dapat dibaca</h3>
-          <p>Periksa penyimpanan lokal browser. Data yang rusak atau tidak tersedia tidak ditampilkan sebagai ringkasan.</p>
-          <a class="btn" href="index.html">Buka formulir peminjaman</a>
+          <p>Periksa koneksi server dan database MySQL. Data yang gagal dimuat tidak ditampilkan sebagai ringkasan.</p>
+          <a class="btn" href="index.php">Buka formulir peminjaman</a>
         </div>`;
       returnedContent.innerHTML = '<p class="side-empty">Riwayat tidak tersedia saat data gagal dibaca.</p>';
     }
@@ -1100,7 +1057,7 @@
     function renderAttendanceSummary() {
       try {
         const today = localDateString();
-        const todayRecords = readAttendanceRecords().filter((record) => record.date === today);
+        const todayRecords = attendanceRecords.filter((record) => record.date === today);
 
         if (todayRecords.length === 0) {
           attendanceContent.innerHTML = `
@@ -1141,29 +1098,17 @@
         attendanceContent.innerHTML = `
           <div class="state-box is-error" role="alert">
             <h3>Ringkasan absensi tidak dapat dimuat</h3>
-            <p>Data absensi di penyimpanan lokal tidak dapat dibaca atau formatnya rusak.</p>
+            <p>Data absensi gagal dimuat dari server.</p>
           </div>`;
       }
     }
 
-    function updateNavBadges() {
-      const today = localDateString();
-      const counts = { dashboard: 0, active: 0, today: 0, history: 0, attendance: 0 };
+    async function updateNavBadges() {
+      let counts;
       try {
-        const list = readEntries();
-        const activeList = list.filter((item) => !item.returnedDate);
-        counts.dashboard = activeList.filter((item) => item.returnDate <= today).length;
-        counts.active = activeList.length;
-        counts.today = list.filter((item) => item.borrowDate === today).length;
-        counts.history = list.filter((item) => Boolean(item.returnedDate)).length;
+        counts = await api("counts");
       } catch {
-        // Leave borrow badges hidden when unreadable
-      }
-      try {
-        const attendanceList = readAttendanceRecords();
-        counts.attendance = attendanceList.filter((item) => item.date === today && item.status === "Hadir").length;
-      } catch {
-        // Leave attendance badge hidden when unreadable
+        counts = { dashboard: 0, active: 0, today: 0, history: 0, attendance: 0 };
       }
       document.querySelectorAll("[data-badge]").forEach((badge) => {
         const value = counts[badge.dataset.badge] || 0;
@@ -1180,12 +1125,6 @@
     function renderDashboard() {
       updateNavBadges();
       renderAttendanceSummary();
-      try {
-        entries = readEntries();
-      } catch {
-        renderError();
-        return;
-      }
 
       const today = localDateString();
       const activeEntries = entries
@@ -1209,13 +1148,13 @@
             <div class="state-box">
               <h3>Belum ada catatan peminjaman</h3>
               <p>Peminjaman yang dicatat akan muncul di sini beserta rencana pengembaliannya.</p>
-              <a class="btn btn--primary" href="index.html#form-peminjaman">Catat peminjaman</a>
+              <a class="btn btn--primary" href="index.php#form-peminjaman">Catat peminjaman</a>
             </div>`
           : `
             <div class="state-box">
               <h3>Tidak ada barang yang masih dipinjam</h3>
               <p>Semua catatan yang tersimpan sudah ditandai dikembalikan.</p>
-              <a class="btn" href="riwayatpeminjamanbarang.html">Buka riwayat pengembalian</a>
+              <a class="btn" href="riwayatpeminjamanbarang.php">Buka riwayat pengembalian</a>
             </div>`;
       } else {
         const items = activeEntries.slice(0, 6).map((entry) => {
@@ -1238,7 +1177,7 @@
 
         activeContent.innerHTML = `
           <ul class="loan-list">${items}</ul>
-          <a class="section-link" href="index.html#rencana-pengembalian">Buka daftar peminjaman aktif</a>`;
+          <a class="section-link" href="index.php#rencana-pengembalian">Buka daftar peminjaman aktif</a>`;
       }
 
       if (returnedEntries.length === 0) {
@@ -1255,7 +1194,17 @@
     }
 
     loadSavedTheme();
-    renderDashboard();
+
+    (async () => {
+      try {
+        await loadData();
+      } catch (error) {
+        updateNavBadges();
+        renderError();
+        return;
+      }
+      renderDashboard();
+    })();
 
     themeToggle.addEventListener("click", () => {
       const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -1271,7 +1220,6 @@
     });
 
     window.addEventListener("storage", (event) => {
-      if (event.key === STORAGE_KEY || event.key === ATTENDANCE_KEY || event.key === null) renderDashboard();
       if (event.key === THEME_KEY) {
         applyTheme(event.newValue === "dark" ? "dark" : "light");
       }

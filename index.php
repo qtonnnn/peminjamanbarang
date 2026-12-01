@@ -834,7 +834,7 @@
       <a class="wordmark" href="#atas">Peminjaman barang</a>
       <div class="topbar-actions">
         <nav class="main-nav" aria-label="Navigasi halaman">
-          <a class="nav-link" href="dashboard.html">
+          <a class="nav-link" href="dashboard.php">
             <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
             <span>Dashboard</span>
             <span class="nav-badge nav-badge--alert" data-badge="dashboard" hidden></span>
@@ -844,17 +844,17 @@
             <span>Aktif</span>
             <span class="nav-badge" data-badge="active" hidden></span>
           </a>
-          <a class="nav-link nav-link--primary" href="index.html" aria-current="page">
+          <a class="nav-link nav-link--primary" href="index.php" aria-current="page">
             <span class="nav-icon-wrap" aria-hidden="true"><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
             <span>Catat</span>
             <span class="nav-badge" data-badge="today" hidden></span>
           </a>
-          <a class="nav-link" href="riwayatpeminjamanbarang.html">
+          <a class="nav-link" href="riwayatpeminjamanbarang.php">
             <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
             <span>Riwayat</span>
             <span class="nav-badge" data-badge="history" hidden></span>
           </a>
-          <a class="nav-link" href="absensi.html">
+          <a class="nav-link" href="absensi.php">
             <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="m16 11 2 2 4-4"/></svg>
             <span>Absensi</span>
             <span class="nav-badge" data-badge="attendance" hidden></span>
@@ -866,7 +866,7 @@
 
     <main id="atas">
       <section class="intro" aria-labelledby="page-title">
-        <p class="draft-note">Draf tampilan tanpa arahan visual. Belum tersambung ke database.</p>
+        <p class="draft-note">Data peminjaman tersimpan di database MySQL.</p>
         <h1 id="page-title">Catat peminjaman barang</h1>
         <p class="intro-copy">Masukkan detail barang dan tanggal pengembalian agar rencana peminjaman mudah dipantau.</p>
       </section>
@@ -934,7 +934,7 @@
           </div>
 
           <div class="form-footer">
-            <p class="privacy-note">Data disimpan secara lokal di browser ini (localStorage) agar tersinkron dengan halaman riwayat. Belum tersambung ke database server.</p>
+            <p class="privacy-note">Data disimpan di server melalui database MySQL sehingga tersinkron dengan halaman riwayat.</p>
             <button class="submit-button" type="submit">Tambahkan ke daftar</button>
           </div>
         </form>
@@ -1004,7 +1004,7 @@
     </dialog>
 
     <footer class="page-footer">
-      Draf antarmuka. Penyimpanan data dan notifikasi akan disiapkan pada tahap backend.
+      Data peminjaman tersimpan pada database MySQL.
     </footer>
   </div>
 
@@ -1027,50 +1027,32 @@
     const editItemNameInput = document.querySelector("#edit-item-name");
     const editOwnerNameInput = document.querySelector("#edit-owner-name");
     const editReturnDateInput = document.querySelector("#edit-return-date");
-    const STORAGE_KEY = "makasi_borrow_entries_v1";
     const THEME_KEY = "makasi_theme_v1";
-    const entries = loadEntries();
-    let nextEntryId = entries.reduce((maxId, item) => Math.max(maxId, Number(item.id) || 0), 0) + 1;
+    const entries = [];
     let previewUrl = "";
 
-    function loadEntries() {
-      try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
+    async function api(action, body) {
+      const options = body
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+        : undefined;
+      const response = await fetch(`api.php?action=${encodeURIComponent(action)}`, options);
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || data.error) {
+        throw new Error((data && data.error) || "Permintaan ke server gagal.");
       }
+      return data;
     }
 
-    function saveEntries() {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-      } catch {
-        // Ignore storage quota errors so UI remains usable
-      }
-      updateNavBadges();
+    async function loadEntries() {
+      entries.splice(0, entries.length, ...(await api("entries")));
     }
 
-    function updateNavBadges() {
-      const today = localDateString();
-      const activeList = entries.filter((item) => !item.returnedDate);
-      const counts = {
-        dashboard: activeList.filter((item) => item.returnDate <= today).length,
-        active: activeList.length,
-        today: entries.filter((item) => item.borrowDate === today).length,
-        history: entries.filter((item) => Boolean(item.returnedDate)).length,
-        attendance: 0
-      };
+    async function updateNavBadges() {
+      let counts;
       try {
-        const rawAttendance = window.localStorage.getItem("makasi_attendance_v1");
-        const parsedAttendance = rawAttendance ? JSON.parse(rawAttendance) : [];
-        if (Array.isArray(parsedAttendance)) {
-          counts.attendance = parsedAttendance.filter((item) => item && item.date === today && item.status === "Hadir").length;
-        }
+        counts = await api("counts");
       } catch {
-        counts.attendance = 0;
+        counts = { dashboard: 0, active: 0, today: 0, history: 0, attendance: 0 };
       }
       document.querySelectorAll("[data-badge]").forEach((badge) => {
         const value = counts[badge.dataset.badge] || 0;
@@ -1141,7 +1123,7 @@
         scheduleContent.innerHTML = `
           <div class="empty-state">
             <h3>Belum ada rencana pengembalian aktif</h3>
-            <p>Catatan yang ditambahkan melalui formulir akan muncul di sini. Barang yang sudah dikembalikan tersimpan di halaman <a href="riwayatpeminjamanbarang.html">Riwayat</a>.</p>
+            <p>Catatan yang ditambahkan melalui formulir akan muncul di sini. Barang yang sudah dikembalikan tersimpan di halaman <a href="riwayatpeminjamanbarang.php">Riwayat</a>.</p>
           </div>`;
         return;
       }
@@ -1226,8 +1208,16 @@
     borrowDateInput.value = localDateString();
     returnDateInput.value = localDateString();
     updateDateConstraints();
-    renderSchedule();
-    updateNavBadges();
+
+    (async () => {
+      try {
+        await loadEntries();
+      } catch (error) {
+        window.alert(error.message);
+      }
+      renderSchedule();
+      updateNavBadges();
+    })();
 
     [
       [itemNameInput, "Masukkan nama barang."],
@@ -1249,7 +1239,7 @@
       activeSearchInput.focus();
     });
 
-    scheduleContent.addEventListener("click", (event) => {
+    scheduleContent.addEventListener("click", async (event) => {
       if (!(event.target instanceof Element)) return;
       const actionButton = event.target.closest("button[data-action]");
       if (!actionButton) return;
@@ -1259,9 +1249,15 @@
       if (!entry) return;
 
       if (actionButton.dataset.action === "return") {
-        entry.returnedDate = localDateString();
-        saveEntries();
+        try {
+          const updated = await api("entry.return", { id: entry.id });
+          entry.returnedDate = updated.returnedDate;
+        } catch (error) {
+          window.alert(error.message);
+          return;
+        }
         renderSchedule();
+        updateNavBadges();
       } else if (actionButton.dataset.action === "edit") {
         editForm.dataset.entryId = String(entry.id);
         editForm.elements.namedItem("item-name").value = entry.name;
@@ -1275,9 +1271,15 @@
         editDialog.showModal();
       } else if (actionButton.dataset.action === "delete") {
         if (!window.confirm(`Hapus catatan "${entry.name}"?`)) return;
+        try {
+          await api("entry.delete", { id: entry.id });
+        } catch (error) {
+          window.alert(error.message);
+          return;
+        }
         entries.splice(entries.indexOf(entry), 1);
-        saveEntries();
         renderSchedule();
+        updateNavBadges();
       }
     });
 
@@ -1285,7 +1287,7 @@
       editDialog.close();
     });
 
-    editForm.addEventListener("submit", (event) => {
+    editForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!editForm.reportValidity()) return;
 
@@ -1294,16 +1296,26 @@
       if (!entry) return;
 
       const formData = new FormData(editForm);
-      entry.name = String(formData.get("item-name")).trim();
-      entry.quantity = Number(formData.get("quantity"));
-      entry.owner = String(formData.get("owner-name")).trim();
-      entry.phone = String(formData.get("owner-phone")).trim();
-      entry.returnDate = String(formData.get("return-date"));
-      entry.purpose = String(formData.get("loan-purpose")).trim();
-      entry.condition = String(formData.get("item-condition")).trim();
+      let updated;
+      try {
+        updated = await api("entry.update", {
+          id: entryId,
+          name: String(formData.get("item-name")).trim(),
+          quantity: Number(formData.get("quantity")),
+          owner: String(formData.get("owner-name")).trim(),
+          phone: String(formData.get("owner-phone")).trim(),
+          returnDate: String(formData.get("return-date")),
+          purpose: String(formData.get("loan-purpose")).trim(),
+          condition: String(formData.get("item-condition")).trim()
+        });
+      } catch (error) {
+        window.alert(error.message);
+        return;
+      }
+      Object.assign(entry, updated);
       editDialog.close();
-      saveEntries();
       renderSchedule();
+      updateNavBadges();
     });
 
     function readImageThumbnail(file) {
@@ -1352,25 +1364,30 @@
       imageHint.textContent = "Foto siap ditambahkan ke catatan";
     });
 
-    form.addEventListener("submit", (event) => {
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
       updateDateConstraints();
       if (!form.reportValidity()) return;
 
       const formData = new FormData(form);
-      entries.push({
-        id: nextEntryId++,
-        name: String(formData.get("item-name")).trim(),
-        quantity: Number(formData.get("quantity")),
-        borrowDate: String(formData.get("borrow-date")),
-        returnDate: String(formData.get("return-date")),
-        owner: String(formData.get("owner-name")).trim(),
-        phone: String(formData.get("owner-phone")).trim(),
-        purpose: String(formData.get("loan-purpose")).trim(),
-        condition: String(formData.get("item-condition")).trim(),
-        imageUrl: previewUrl
-      });
-      saveEntries();
+      let created;
+      try {
+        created = await api("entry.create", {
+          name: String(formData.get("item-name")).trim(),
+          quantity: Number(formData.get("quantity")),
+          borrowDate: String(formData.get("borrow-date")),
+          returnDate: String(formData.get("return-date")),
+          owner: String(formData.get("owner-name")).trim(),
+          phone: String(formData.get("owner-phone")).trim(),
+          purpose: String(formData.get("loan-purpose")).trim(),
+          condition: String(formData.get("item-condition")).trim(),
+          imageUrl: previewUrl
+        });
+      } catch (error) {
+        window.alert(error.message);
+        return;
+      }
+      entries.push(created);
 
       form.reset();
       borrowDateInput.value = localDateString();
@@ -1383,6 +1400,7 @@
       updateDateConstraints();
       activeSearchInput.value = "";
       renderSchedule();
+      updateNavBadges();
       document.querySelector("#rencana-pengembalian").scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
@@ -1399,14 +1417,7 @@
     });
 
     window.addEventListener("storage", (event) => {
-      if (event.key === STORAGE_KEY) {
-        entries.splice(0, entries.length, ...loadEntries());
-        nextEntryId = entries.reduce((maxId, item) => Math.max(maxId, Number(item.id) || 0), 0) + 1;
-        renderSchedule();
-        updateNavBadges();
-      } else if (event.key === "makasi_attendance_v1") {
-        updateNavBadges();
-      } else if (event.key === THEME_KEY && (event.newValue === "dark" || event.newValue === "light")) {
+      if (event.key === THEME_KEY && (event.newValue === "dark" || event.newValue === "light")) {
         applyTheme(event.newValue);
       }
     });
