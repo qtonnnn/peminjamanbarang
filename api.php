@@ -5,6 +5,9 @@ declare(strict_types=1);
 
 require __DIR__ . '/includes/db.php';
 
+// php.ini XAMPP memakai Europe/Berlin; samakan dengan jam browser & MySQL (WIB).
+date_default_timezone_set('Asia/Jakarta');
+
 header('Content-Type: application/json; charset=utf-8');
 
 function out($data, int $code = 200): void
