@@ -145,7 +145,35 @@ function att_out(array $row): array
         'checkIn' => $row['check_in'],
         'checkOut' => $row['check_out'],
         'note' => $row['note'],
+        'selfieUrl' => $row['selfie_path'] ? $row['selfie_path'] : null,
+        'environmentUrl' => $row['environment_path'] ? $row['environment_path'] : null,
     ];
+}
+
+function save_capture(string $dataUrl, string $kind, string $nim): string
+{
+    if (!preg_match('/^data:image\/(jpeg|jpg|png);base64,(.+)$/s', $dataUrl, $matches)) {
+        fail('Format foto ' . $kind . ' tidak valid.');
+    }
+
+    $binary = base64_decode($matches[2], true);
+    if ($binary === false || strlen($binary) < 1000 || strlen($binary) > 5000000) {
+        fail('Ukuran foto ' . $kind . ' tidak valid.');
+    }
+
+    $safeNim = preg_replace('/[^A-Za-z0-9_-]/', '_', $nim) ?: 'unknown';
+    $directory = __DIR__ . '/uploads/attendance';
+    if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+        fail('Folder penyimpanan foto tidak dapat dibuat.', 500);
+    }
+
+    $filename = $kind . '-' . $safeNim . '-' . bin2hex(random_bytes(8)) . '.jpg';
+    $path = $directory . '/' . $filename;
+    if (!file_put_contents($path, $binary)) {
+        fail('Foto ' . $kind . ' gagal disimpan.', 500);
+    }
+
+    return 'uploads/attendance/' . $filename;
 }
 
 function member_out(array $row): array
@@ -196,6 +224,19 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 try {
     $pdo = db();
 
+    if (!$pdo->query("SHOW COLUMNS FROM `attendance` LIKE 'selfie_path'")->fetch()) {
+        $pdo->exec(
+            'ALTER TABLE `attendance`
+             ADD COLUMN `selfie_path` VARCHAR(255) NOT NULL DEFAULT "" AFTER `note`'
+        );
+    }
+    if (!$pdo->query("SHOW COLUMNS FROM `attendance` LIKE 'environment_path'")->fetch()) {
+        $pdo->exec(
+            'ALTER TABLE `attendance`
+             ADD COLUMN `environment_path` VARCHAR(255) NOT NULL DEFAULT "" AFTER `selfie_path`'
+        );
+    }
+
     if ($method === 'GET') {
         switch ($action) {
             case 'entries':
@@ -240,6 +281,25 @@ try {
                     : null;
                 $valid = $qrRow !== null && hash_equals((string) $qrRow['token'], $token);
                 out(['valid' => $valid, 'date' => $date, 'session' => $session]);
+            case 'validate_nim':
+                $date = (string) ($_GET['date'] ?? '');
+                $session = (string) ($_GET['session'] ?? '');
+                $token = (string) ($_GET['token'] ?? '');
+                $nim = trim((string) ($_GET['nim'] ?? ''));
+                $qrRow = ($date !== '' && $session !== '' && $token !== '')
+                    ? find_active_qr_session($pdo, $date, $session)
+                    : null;
+                if ($qrRow === null || !hash_equals((string) $qrRow['token'], $token)) {
+                    fail('Sesi QR tidak valid atau sudah kedaluwarsa.', 403);
+                }
+
+                $stmt = $pdo->prepare('SELECT `nim`, `name`, `role` FROM `members` WHERE `nim` = ? LIMIT 1');
+                $stmt->execute([$nim]);
+                $member = $stmt->fetch();
+                if (!$member) {
+                    fail('NIM tidak terdaftar.', 404);
+                }
+                out(member_out($member));
         }
         fail('Aksi tidak dikenal.', 404);
     }
@@ -430,6 +490,8 @@ try {
                 $session = str_req($in, 'session', 50);
                 $token = str_req($in, 'token', 16);
                 $nim = str_req($in, 'nim', 30);
+                $selfie = str_req($in, 'selfie', 7000000);
+                $environment = str_req($in, 'environment', 7000000);
 
                 $qrRow = find_active_qr_session($pdo, $date, $session);
                 if ($qrRow === null || !hash_equals((string) $qrRow['token'], $token)) {
@@ -466,9 +528,12 @@ try {
                     $now = date('H:i');
                     $qrNote = 'Check-in QR (NIM: ' . $member['nim'] . ')';
                     if ($existingRow) {
+                        $selfiePath = save_capture($selfie, 'wajah', $member['nim']);
+                        $environmentPath = save_capture($environment, 'lokasi', $member['nim']);
                         $stmt = $pdo->prepare(
                             'UPDATE `attendance`
-                             SET `nim` = ?, `role` = ?, `status` = \'Hadir\', `check_in` = ?, `note` = ?
+                             SET `nim` = ?, `role` = ?, `status` = \'Hadir\', `check_in` = ?, `note` = ?,
+                                 `selfie_path` = ?, `environment_path` = ?
                              WHERE `id` = ?'
                         );
                         $stmt->execute([
@@ -476,6 +541,8 @@ try {
                             trim((string) $existingRow['role']) !== '' ? $existingRow['role'] : $member['role'],
                             $now,
                             trim((string) $existingRow['note']) !== '' ? $existingRow['note'] : $qrNote,
+                            $selfiePath,
+                            $environmentPath,
                             $existingRow['id'],
                         ]);
                         $pdo->commit();
@@ -488,11 +555,24 @@ try {
                         ]);
                     }
 
+                    $selfiePath = save_capture($selfie, 'wajah', $member['nim']);
+                    $environmentPath = save_capture($environment, 'lokasi', $member['nim']);
                     $stmt = $pdo->prepare(
-                        'INSERT INTO `attendance` (`date`, `session`, `nim`, `name`, `role`, `status`, `check_in`, `note`)
-                         VALUES (?, ?, ?, ?, ?, \'Hadir\', ?, ?)'
+                        'INSERT INTO `attendance`
+                         (`date`, `session`, `nim`, `name`, `role`, `status`, `check_in`, `note`, `selfie_path`, `environment_path`)
+                         VALUES (?, ?, ?, ?, ?, \'Hadir\', ?, ?, ?, ?)'
                     );
-                    $stmt->execute([$date, $session, $member['nim'], $member['name'], $member['role'], $now, $qrNote]);
+                    $stmt->execute([
+                        $date,
+                        $session,
+                        $member['nim'],
+                        $member['name'],
+                        $member['role'],
+                        $now,
+                        $qrNote,
+                        $selfiePath,
+                        $environmentPath,
+                    ]);
                     $pdo->commit();
                     out([
                         'already' => false,

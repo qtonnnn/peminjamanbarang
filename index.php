@@ -958,10 +958,6 @@
             <p>Catatan yang ditambahkan melalui formulir akan muncul di bagian ini.</p>
           </div>
         </div>
-        <aside class="reminder-note" aria-label="Informasi pengingat admin">
-          <strong>Pengingat WhatsApp Admin (Fonnte)</strong>
-          <p>Notifikasi jatuh tempo dikirim ke nomor WhatsApp admin (<code>FONNTE_ADMIN_PHONE</code> di <code>includes/fonnte.php</code>) agar admin dapat menghubungi pemilik barang secara manual.</p>
-        </aside>
       </section>
     </main>
 

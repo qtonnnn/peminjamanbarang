@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS `attendance` (
   `check_in` VARCHAR(5) NOT NULL DEFAULT '',
   `check_out` VARCHAR(5) NOT NULL DEFAULT '',
   `note` VARCHAR(300) NOT NULL DEFAULT '',
+  `selfie_path` VARCHAR(255) NOT NULL DEFAULT '',
+  `environment_path` VARCHAR(255) NOT NULL DEFAULT '',
   `nim_key` VARCHAR(30) GENERATED ALWAYS AS (NULLIF(`nim`, '')) VIRTUAL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_date_session_nim` (`date`, `session`, `nim_key`),

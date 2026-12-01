@@ -358,6 +358,15 @@
       flex: 0 0 auto;
     }
 
+    .qr-canvas-box {
+      appearance: none;
+      cursor: pointer;
+    }
+
+    .qr-canvas-box:hover {
+      border-color: var(--green);
+    }
+
     .qr-canvas-box svg {
       width: 100%;
       height: 100%;
@@ -374,6 +383,74 @@
       color: var(--ink-muted);
       font-size: 0.8rem;
       word-break: break-all;
+    }
+
+    .qr-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .qr-actions .btn {
+      flex: 1 1 150px;
+    }
+
+    .qr-dialog {
+      width: min(92vw, 620px);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0;
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .qr-dialog::backdrop {
+      background: rgba(23, 35, 29, 0.78);
+    }
+
+    .qr-dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding: 14px 18px;
+    }
+
+    .qr-dialog-header h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .qr-dialog-body {
+      display: grid;
+      gap: 14px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .qr-dialog-canvas {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: min(68vw, 420px);
+      aspect-ratio: 1;
+      margin-inline: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 14px;
+    }
+
+    .qr-dialog-canvas svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .qr-dialog-info {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 0.92rem;
     }
 
     .roster-form-grid {
@@ -657,6 +734,79 @@
       margin-top: 4px;
       color: var(--ink-muted);
       font-size: 0.82rem;
+    }
+
+    .attendance-captures {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .capture-thumb-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface-alt);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 140ms ease;
+    }
+
+    .capture-thumb-btn:hover {
+      border-color: var(--ink-muted);
+    }
+
+    .capture-thumb-btn img {
+      display: block;
+      width: 96px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 4px;
+      background: #111827;
+    }
+
+    .photo-dialog {
+      max-width: 760px;
+    }
+
+    .photo-dialog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      width: 100%;
+    }
+
+    .photo-figure {
+      margin: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--surface-alt);
+    }
+
+    .photo-figure img {
+      display: block;
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #111827;
+    }
+
+    .photo-figure figcaption {
+      margin-top: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink);
+      text-align: center;
     }
 
     .state-box {
@@ -1006,10 +1156,13 @@
           <p class="panel-copy">Buat QR Code untuk tanggal dan sesi terpilih. User yang scan akan diarahkan ke halaman input NIM.</p>
           <button class="btn btn--primary" id="generate-qr-btn" type="button">Buat QR Absensi</button>
           <div class="qr-preview" id="qr-preview" hidden>
-            <div class="qr-canvas-box" id="qr-canvas-box" aria-label="QR Code absensi"></div>
+            <button class="qr-canvas-box" id="qr-canvas-box" type="button" aria-label="Perbesar QR Code absensi"></button>
             <div class="qr-meta">
               <p class="qr-url" id="qr-url-text"></p>
-              <a class="btn" id="qr-test-link" href="checkin.php" target="_blank" rel="noopener noreferrer">Buka halaman check-in</a>
+              <div class="qr-actions">
+                <a class="btn" id="qr-display-link" href="qr_absensi.php">Tampil untuk presentasi</a>
+                <a class="btn" id="qr-test-link" href="checkin.php" target="_blank" rel="noopener noreferrer">Buka check-in</a>
+              </div>
             </div>
           </div>
         </div>
@@ -1131,6 +1284,28 @@
     </footer>
   </div>
 
+    <dialog class="qr-dialog" id="qr-dialog" aria-labelledby="qr-dialog-title">
+      <div class="qr-dialog-header">
+        <h2 id="qr-dialog-title">QR Absensi Aktif</h2>
+        <button class="btn" id="close-qr-dialog" type="button">Tutup</button>
+      </div>
+      <div class="qr-dialog-body">
+        <div class="qr-dialog-canvas" id="qr-dialog-canvas" aria-label="QR Code absensi diperbesar"></div>
+        <p class="qr-dialog-info" id="qr-dialog-info"></p>
+      </div>
+    </dialog>
+
+    <dialog class="qr-dialog photo-dialog" id="photo-dialog" aria-labelledby="photo-dialog-title">
+      <div class="qr-dialog-header">
+        <h2 id="photo-dialog-title">Bukti Foto Kehadiran</h2>
+        <button class="btn" id="close-photo-dialog" type="button">Tutup</button>
+      </div>
+      <div class="qr-dialog-body">
+        <div class="photo-dialog-grid" id="photo-dialog-grid"></div>
+        <p class="qr-dialog-info" id="photo-dialog-info"></p>
+      </div>
+    </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
   <script>
     const THEME_KEY = "makasi_theme_v1";
@@ -1161,6 +1336,16 @@
     const qrCanvasBox = document.querySelector("#qr-canvas-box");
     const qrUrlText = document.querySelector("#qr-url-text");
     const qrTestLink = document.querySelector("#qr-test-link");
+    const qrDisplayLink = document.querySelector("#qr-display-link");
+    const photoDialog = document.querySelector("#photo-dialog");
+    const photoDialogTitle = document.querySelector("#photo-dialog-title");
+    const photoDialogGrid = document.querySelector("#photo-dialog-grid");
+    const photoDialogInfo = document.querySelector("#photo-dialog-info");
+    const closePhotoDialog = document.querySelector("#close-photo-dialog");
+    const qrDialog = document.querySelector("#qr-dialog");
+    const qrDialogCanvas = document.querySelector("#qr-dialog-canvas");
+    const qrDialogInfo = document.querySelector("#qr-dialog-info");
+    const closeQrDialog = document.querySelector("#close-qr-dialog");
     const rosterForm = document.querySelector("#roster-form");
     const rosterNimInput = document.querySelector("#roster-nim");
     const rosterNameInput = document.querySelector("#roster-name");
@@ -1283,6 +1468,11 @@
 
       qrUrlText.textContent = urlString;
       qrTestLink.href = urlString;
+      const displayUrl = new URL("qr_absensi.php", window.location.href);
+      displayUrl.searchParams.set("date", sessionDateInput.value);
+      displayUrl.searchParams.set("session", sessionNameSelect.value);
+      displayUrl.searchParams.set("token", token);
+      qrDisplayLink.href = displayUrl.toString();
       if (typeof window.qrcode === "function") {
         const qr = window.qrcode(0, "M");
         qr.addData(urlString);
@@ -1418,12 +1608,29 @@
         if (item.checkIn) timeParts.push(`Datang ${escapeHtml(item.checkIn)}`);
         if (item.checkOut) timeParts.push(`Pulang ${escapeHtml(item.checkOut)}`);
 
+        const captureThumbs = [];
+        if (item.selfieUrl) {
+          captureThumbs.push(`
+            <button class="capture-thumb-btn" type="button" data-action="view-photos" data-id="${item.id}">
+              <img src="${escapeHtml(item.selfieUrl)}" alt="Foto wajah ${escapeHtml(item.name)}" loading="lazy">
+              <span>Foto Wajah</span>
+            </button>`);
+        }
+        if (item.environmentUrl) {
+          captureThumbs.push(`
+            <button class="capture-thumb-btn" type="button" data-action="view-photos" data-id="${item.id}">
+              <img src="${escapeHtml(item.environmentUrl)}" alt="Foto lingkungan ${escapeHtml(item.name)}" loading="lazy">
+              <span>Foto Lingkungan</span>
+            </button>`);
+        }
+
         return `
           <li class="attendance-item">
             <div>
               <h3>${escapeHtml(item.name)}</h3>
               <p class="attendance-meta">${item.role ? `Tugas: ${escapeHtml(item.role)}` : "Anggota sie perlengkapan"}</p>
               ${item.note ? `<p class="attendance-meta"><strong>Catatan:</strong> ${escapeHtml(item.note)}</p>` : ""}
+              ${captureThumbs.length > 0 ? `<div class="attendance-captures">${captureThumbs.join("")}</div>` : ""}
               <div class="attendance-actions">
                 ${item.status !== "Hadir" ? `<button class="btn btn--primary" type="button" data-action="mark-present" data-id="${item.id}">Tandai Hadir</button>` : ""}
                 ${item.status !== "Tidak hadir" ? `<button class="btn" type="button" data-action="mark-absent" data-id="${item.id}">Tidak hadir</button>` : ""}
@@ -1565,6 +1772,30 @@
       const item = records.find((entry) => Number(entry.id) === id);
       if (!item) return;
 
+      if (action === "view-photos") {
+        const figures = [];
+        if (item.selfieUrl) {
+          figures.push(`
+            <figure class="photo-figure">
+              <img src="${escapeHtml(item.selfieUrl)}" alt="Foto wajah ${escapeHtml(item.name)}">
+              <figcaption>Foto Wajah</figcaption>
+            </figure>`);
+        }
+        if (item.environmentUrl) {
+          figures.push(`
+            <figure class="photo-figure">
+              <img src="${escapeHtml(item.environmentUrl)}" alt="Foto lingkungan ${escapeHtml(item.name)}">
+              <figcaption>Foto Lingkungan</figcaption>
+            </figure>`);
+        }
+        if (figures.length === 0) return;
+        photoDialogTitle.textContent = `Bukti Foto: ${item.name}`;
+        photoDialogGrid.innerHTML = figures.join("");
+        photoDialogInfo.textContent = `${item.date} | ${item.session}${item.checkIn ? ` | Datang ${item.checkIn}` : ""}`;
+        photoDialog.showModal();
+        return;
+      }
+
       try {
         if (action === "mark-present") {
           await api("attendance.update", {
@@ -1614,6 +1845,46 @@
         }
       }
       renderCurrentQr();
+    });
+
+    qrCanvasBox.addEventListener("click", () => {
+      if (typeof window.qrcode !== "function") {
+        window.alert("QR belum siap. Muat ulang halaman lalu coba lagi.");
+        return;
+      }
+
+      const key = sessionKey(sessionDateInput.value, sessionNameSelect.value);
+      const token = qrSessions[key];
+      if (!token) return;
+
+      const checkInUrl = new URL("checkin.php", window.location.href);
+      checkInUrl.searchParams.set("date", sessionDateInput.value);
+      checkInUrl.searchParams.set("session", sessionNameSelect.value);
+      checkInUrl.searchParams.set("token", token);
+
+      const qr = window.qrcode(0, "M");
+      qr.addData(checkInUrl.toString());
+      qr.make();
+      qrDialogCanvas.innerHTML = qr.createSvgTag({ scalable: true, margin: 1 });
+
+      const sessionRecords = getSessionRecords();
+      const present = sessionRecords.filter((item) => item.status === "Hadir").length;
+      qrDialogInfo.textContent =
+        `${sessionDateInput.value} | ${sessionNameSelect.value} | Hadir: ${present} dari ${sessionRecords.length} anggota`;
+
+      qrDialog.showModal();
+    });
+
+    closeQrDialog.addEventListener("click", () => qrDialog.close());
+
+    qrDialog.addEventListener("click", (event) => {
+      if (event.target === qrDialog) qrDialog.close();
+    });
+
+    closePhotoDialog.addEventListener("click", () => photoDialog.close());
+
+    photoDialog.addEventListener("click", (event) => {
+      if (event.target === photoDialog) photoDialog.close();
     });
 
     [

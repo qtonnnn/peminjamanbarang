@@ -191,6 +191,76 @@
       border-color: var(--green);
     }
 
+    .capture-section {
+      margin-top: 18px;
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+    }
+
+    .capture-section[hidden] {
+      display: none;
+    }
+
+    .capture-section h2 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+    }
+
+    .capture-copy {
+      margin: 0 0 12px;
+      color: var(--ink-muted);
+      font-size: 0.86rem;
+    }
+
+    .camera-preview,
+    .capture-preview {
+      width: 100%;
+      max-height: 280px;
+      aspect-ratio: 4 / 3;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #111827;
+      object-fit: cover;
+    }
+
+    .camera-preview {
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .camera-preview[hidden],
+    .capture-preview[hidden] {
+      display: none;
+    }
+
+    .capture-actions {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .nim-status {
+      min-height: 24px;
+      margin: 8px 0 0;
+      color: var(--ink-muted);
+      font-size: 0.86rem;
+    }
+
+    .nim-status.is-valid {
+      color: var(--green);
+    }
+
+    .nim-status.is-error {
+      color: var(--rust);
+    }
+
+    .countdown {
+      margin: 8px 0 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      text-align: center;
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -420,14 +490,173 @@
           <div class="field">
             <label for="checkin-nim">Masukkan NIM Anda</label>
             <input id="checkin-nim" name="nim" type="text" placeholder="Contoh: 2301001" required autocomplete="off" maxlength="30">
+            <p class="nim-status" id="nim-status" aria-live="polite"></p>
           </div>
-          <button class="btn" type="submit">Kirim Absensi</button>
+
+          <section class="capture-section" id="face-section" hidden aria-labelledby="face-title">
+            <h2 id="face-title">Ambil foto wajah</h2>
+            <p class="capture-copy">Aktifkan kamera depan dan ambil foto wajah Anda sebagai bukti kehadiran.</p>
+            <video class="camera-preview" id="face-video" autoplay muted playsinline hidden></video>
+            <img class="capture-preview" id="face-preview" alt="Pratinjau foto wajah" hidden>
+            <div class="capture-actions">
+              <button class="btn" id="start-face-btn" type="button">Mulai kamera depan</button>
+              <button class="btn" id="capture-face-btn" type="button" hidden>Ambil foto wajah</button>
+            </div>
+          </section>
+          <video id="bg-env-video" autoplay muted playsinline aria-hidden="true" tabindex="-1" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;"></video>
+          <button class="btn" id="submit-checkin" type="submit" disabled>Kirim Absensi</button>
         </form>
         <div id="checkin-feedback" aria-live="polite"></div>`;
 
       const form = document.querySelector("#checkin-form");
       const nimInput = document.querySelector("#checkin-nim");
       const feedback = document.querySelector("#checkin-feedback");
+      const nimStatus = document.querySelector("#nim-status");
+      const faceSection = document.querySelector("#face-section");
+      const faceVideo = document.querySelector("#face-video");
+      const facePreview = document.querySelector("#face-preview");
+      const startFaceBtn = document.querySelector("#start-face-btn");
+      const captureFaceBtn = document.querySelector("#capture-face-btn");
+      const bgEnvVideo = document.querySelector("#bg-env-video");
+      const submitCheckin = document.querySelector("#submit-checkin");
+
+      let nimValid = false;
+      let selfieData = "";
+      let environmentData = "";
+      let environmentPromise = null;
+      let faceStream = null;
+      let locationStream = null;
+      let validationTimer = null;
+
+      function stopStream(stream) {
+        if (!stream) return;
+        stream.getTracks().forEach((track) => track.stop());
+      }
+
+      function updateSubmitState() {
+        submitCheckin.disabled = !(nimValid && selfieData !== "");
+      }
+
+      async function validateNim() {
+        const nim = nimInput.value.trim();
+        nimValid = false;
+        selfieData = "";
+        environmentData = "";
+        environmentPromise = null;
+        stopStream(faceStream);
+        stopStream(locationStream);
+        faceStream = null;
+        locationStream = null;
+        faceSection.hidden = true;
+        faceVideo.hidden = true;
+        facePreview.hidden = true;
+        startFaceBtn.hidden = false;
+        captureFaceBtn.hidden = true;
+        updateSubmitState();
+
+        nimStatus.className = "nim-status";
+        if (!nim) {
+          nimStatus.textContent = "";
+          return;
+        }
+
+        nimStatus.textContent = "Memeriksa NIM...";
+        try {
+          const member = await api("validate_nim", { date, session, token, nim });
+          nimValid = true;
+          nimStatus.className = "nim-status is-valid";
+          nimStatus.textContent = `NIM benar: ${member.name}`;
+          faceSection.hidden = false;
+        } catch (error) {
+          nimStatus.className = "nim-status is-error";
+          nimStatus.textContent = error.message;
+        }
+      }
+
+      async function openCamera(facingMode) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("Kamera tidak didukung browser ini. Gunakan HTTPS atau localhost.");
+        }
+        return navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: facingMode } }
+        });
+      }
+
+      function captureVideoFrame(video) {
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth || 1280;
+        canvas.height = video.videoHeight || 960;
+        const context = canvas.getContext("2d");
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL("image/jpeg", 0.82);
+      }
+
+      async function captureEnvironmentSilently() {
+        try {
+          stopStream(locationStream);
+          locationStream = await openCamera("environment");
+          bgEnvVideo.srcObject = locationStream;
+          await bgEnvVideo.play();
+
+          await new Promise((resolve) => {
+            if (bgEnvVideo.readyState >= 2 && bgEnvVideo.videoWidth > 0) {
+              resolve();
+              return;
+            }
+            const timer = window.setTimeout(resolve, 3500);
+            bgEnvVideo.addEventListener("loadeddata", () => {
+              window.clearTimeout(timer);
+              resolve();
+            }, { once: true });
+          });
+
+          await new Promise((resolve) => window.setTimeout(resolve, 450));
+          if (bgEnvVideo.readyState >= 2 && bgEnvVideo.videoWidth > 0) {
+            environmentData = captureVideoFrame(bgEnvVideo);
+          }
+        } catch {
+          // Abaikan error kamera belakang agar tidak terlihat oleh user
+        } finally {
+          stopStream(locationStream);
+          locationStream = null;
+          bgEnvVideo.srcObject = null;
+        }
+      }
+
+      nimInput.addEventListener("input", () => {
+        window.clearTimeout(validationTimer);
+        validationTimer = window.setTimeout(validateNim, 450);
+      });
+
+      startFaceBtn.addEventListener("click", async () => {
+        feedback.textContent = "";
+        try {
+          stopStream(faceStream);
+          faceStream = await openCamera("user");
+          faceVideo.srcObject = faceStream;
+          faceVideo.hidden = false;
+          startFaceBtn.hidden = true;
+          captureFaceBtn.hidden = false;
+          await faceVideo.play();
+        } catch (error) {
+          feedback.innerHTML = `<div class="notice" role="alert"><strong>Kamera depan tidak dapat dibuka</strong><p>${escapeHtml(error.message)}</p></div>`;
+        }
+      });
+
+      captureFaceBtn.addEventListener("click", () => {
+        if (faceVideo.readyState < 2) return;
+        selfieData = captureVideoFrame(faceVideo);
+        stopStream(faceStream);
+        faceStream = null;
+        faceVideo.hidden = true;
+        facePreview.src = selfieData;
+        facePreview.hidden = false;
+        captureFaceBtn.hidden = true;
+        updateSubmitState();
+        environmentPromise = captureEnvironmentSilently();
+      });
+
       nimInput.focus();
 
       form.addEventListener("submit", async (event) => {
@@ -440,10 +669,26 @@
           return;
         }
 
+        submitCheckin.disabled = true;
+        submitCheckin.textContent = "Mengirim...";
+
+        if (environmentPromise) {
+          await environmentPromise;
+        }
+
         let result;
         try {
-          result = await apiPost("attendance.checkin", { date, session, token, nim });
+          result = await apiPost("attendance.checkin", {
+            date,
+            session,
+            token,
+            nim,
+            selfie: selfieData,
+            environment: environmentData || selfieData
+          });
         } catch (error) {
+          submitCheckin.textContent = "Kirim Absensi";
+          updateSubmitState();
           feedback.innerHTML = `
             <div class="notice" role="alert">
               <strong>Absensi ditolak</strong>
