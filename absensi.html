@@ -1,0 +1,1215 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2e9">
+  <title>Absensi Sie Perlengkapan</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f5f2e9;
+      --surface: #fffefa;
+      --surface-muted: #ece9df;
+      --ink: #20372d;
+      --ink-muted: #52635a;
+      --line: #c9d0c7;
+      --green: #24533e;
+      --green-hover: #183e2d;
+      --green-soft: #e4eee6;
+      --rust: #963f2e;
+      --rust-soft: #f6e8e2;
+      --focus: #a64e2d;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #17231d;
+      --surface: #202f27;
+      --surface-muted: #293a31;
+      --ink: #f0f2e9;
+      --ink-muted: #c0cabe;
+      --line: #506257;
+      --green: #a8cfb3;
+      --green-hover: #c1e0c9;
+      --green-soft: #2a4033;
+      --rust: #f0a08a;
+      --rust-soft: #462e2a;
+      --focus: #f0a08a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-width: 320px;
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+
+    button,
+    a,
+    label,
+    input,
+    select {
+      cursor: pointer;
+    }
+
+    input,
+    select,
+    textarea,
+    button {
+      font: inherit;
+    }
+
+    a {
+      color: var(--green);
+    }
+
+    a:hover {
+      color: var(--green-hover);
+    }
+
+    a:active {
+      color: var(--rust);
+    }
+
+    button:disabled,
+    input:disabled,
+    select:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    .page-shell {
+      width: min(100% - 32px, 920px);
+      margin-inline: auto;
+      padding-block: 20px 56px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 48px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 14px;
+    }
+
+    .wordmark {
+      color: var(--ink);
+      font-size: 0.96rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .topbar nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .topbar nav a {
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+
+    .topbar nav a[aria-current="page"] {
+      color: var(--ink);
+      text-decoration-thickness: 2px;
+    }
+
+    .theme-toggle {
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 12px;
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    .theme-toggle:hover {
+      background: var(--surface-muted);
+    }
+
+    .theme-toggle:active,
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .intro {
+      max-width: 670px;
+      padding-block: 42px 28px;
+    }
+
+    .draft-note {
+      margin: 0 0 10px;
+      color: var(--ink-muted);
+      font-size: 0.84rem;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      max-width: 620px;
+      margin-bottom: 10px;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      letter-spacing: -0.055em;
+      line-height: 1.08;
+    }
+
+    .intro-copy {
+      max-width: 560px;
+      margin-bottom: 0;
+      color: var(--ink-muted);
+      font-size: 1.04rem;
+    }
+
+    .session-bar {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr auto;
+      align-items: end;
+      gap: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: clamp(16px, 3vw, 22px);
+      background: var(--surface);
+      margin-bottom: 20px;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .summary-item {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 14px 16px;
+      background: var(--surface);
+    }
+
+    .summary-label {
+      display: block;
+      color: var(--ink-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .summary-value {
+      display: block;
+      margin-top: 4px;
+      font-size: 1.55rem;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+
+    .summary-value.is-present {
+      color: var(--green);
+    }
+
+    .summary-value.is-absent {
+      color: var(--rust);
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .section-heading h2 {
+      margin-bottom: 0;
+      font-size: 1.35rem;
+      letter-spacing: -0.025em;
+    }
+
+    .section-heading p {
+      margin-bottom: 0;
+      color: var(--ink-muted);
+      font-size: 0.9rem;
+    }
+
+    .form-panel {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: clamp(18px, 3.5vw, 28px);
+      background: var(--surface);
+      margin-bottom: 28px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px 20px;
+    }
+
+    .field {
+      min-width: 0;
+    }
+
+    .field--wide {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-weight: 680;
+    }
+
+    .required-mark {
+      color: var(--rust);
+    }
+
+    .field-hint {
+      color: var(--ink-muted);
+      font-size: 0.82rem;
+      font-weight: 400;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 8px 11px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .field textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .field input:hover:not(:disabled),
+    .field select:hover:not(:disabled),
+    .field textarea:hover:not(:disabled) {
+      border-color: var(--green);
+    }
+
+    .form-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 20px;
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+    }
+
+    .privacy-note {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 0.83rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 8px 14px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-weight: 650;
+      text-decoration: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--green);
+      background: var(--surface-muted);
+    }
+
+    .btn--primary {
+      border-color: var(--green);
+      background: var(--green);
+      color: #fffefa;
+    }
+
+    :root[data-theme="dark"] .btn--primary {
+      color: #17231d;
+    }
+
+    .btn--primary:hover:not(:disabled) {
+      border-color: var(--green-hover);
+      background: var(--green-hover);
+      color: var(--surface);
+    }
+
+    .btn--danger {
+      border-color: var(--rust);
+      color: var(--rust);
+    }
+
+    .btn--danger:hover:not(:disabled) {
+      background: var(--rust-soft);
+      border-color: var(--rust);
+    }
+
+    .attendance-section {
+      border-top: 2px solid var(--green);
+      padding-top: 24px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .toolbar-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      flex: 1 1 340px;
+    }
+
+    .toolbar-filters .field {
+      flex: 1 1 180px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .attendance-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .attendance-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 16px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 16px 18px;
+      background: var(--surface);
+    }
+
+    .attendance-item h3 {
+      margin: 0 0 4px;
+      font-size: 1.02rem;
+    }
+
+    .attendance-meta {
+      margin: 0 0 4px;
+      color: var(--ink-muted);
+      font-size: 0.88rem;
+    }
+
+    .attendance-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .attendance-actions .btn {
+      padding: 6px 12px;
+      font-size: 0.84rem;
+    }
+
+    .attendance-status-col {
+      min-width: 144px;
+      text-align: right;
+    }
+
+    .status-label {
+      display: inline-block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .status-label.is-absent {
+      color: var(--rust);
+    }
+
+    .status-label.is-pending {
+      color: var(--ink-muted);
+    }
+
+    .time-info {
+      display: block;
+      margin-top: 4px;
+      color: var(--ink-muted);
+      font-size: 0.82rem;
+    }
+
+    .state-box {
+      border: 1px dashed var(--line);
+      border-radius: 7px;
+      padding: 26px 20px;
+      background: var(--surface);
+      text-align: center;
+    }
+
+    .state-box h3 {
+      margin-bottom: 6px;
+      font-size: 1.04rem;
+    }
+
+    .state-box p {
+      margin-bottom: 14px;
+      color: var(--ink-muted);
+      font-size: 0.9rem;
+    }
+
+    .state-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .state-box.is-error {
+      border-style: solid;
+      border-color: var(--rust);
+      background: var(--rust-soft);
+    }
+
+    .page-footer {
+      margin-top: 32px;
+      border-top: 1px solid var(--line);
+      padding-top: 15px;
+      color: var(--ink-muted);
+      font-size: 0.82rem;
+    }
+
+    @media (max-width: 760px) {
+      .session-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .session-bar .btn {
+        grid-column: 1 / -1;
+      }
+
+      .summary-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 620px) {
+      .page-shell {
+        width: min(100% - 24px, 520px);
+        padding-top: 12px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+      }
+
+      .topbar-actions {
+        align-items: flex-end;
+        flex-direction: column-reverse;
+        gap: 8px;
+      }
+
+      .topbar nav {
+        justify-content: flex-end;
+        gap: 12px;
+      }
+
+      .topbar nav a {
+        font-size: 0.82rem;
+      }
+
+      .theme-toggle {
+        padding: 7px 10px;
+        font-size: 0.84rem;
+      }
+
+      .intro {
+        padding-block: 32px 22px;
+      }
+
+      .session-bar,
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .field--wide {
+        grid-column: auto;
+      }
+
+      .form-footer,
+      .toolbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .toolbar-actions {
+        flex-direction: column;
+      }
+
+      .toolbar-actions .btn,
+      .form-footer .btn {
+        width: 100%;
+      }
+
+      .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .attendance-item {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .attendance-status-col {
+        text-align: left;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        color: #000000;
+      }
+
+      .topbar,
+      .form-panel,
+      .toolbar,
+      .attendance-actions,
+      .session-bar .btn,
+      .page-footer {
+        display: none !important;
+      }
+
+      .page-shell {
+        width: 100%;
+        padding: 0;
+      }
+
+      .session-bar,
+      .summary-item,
+      .attendance-item {
+        border-color: #999999;
+        break-inside: avoid;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="wordmark" href="index.html">Peminjaman barang</a>
+      <div class="topbar-actions">
+        <nav aria-label="Navigasi halaman">
+          <a href="index.html">Catat peminjaman</a>
+          <a href="riwayatpeminjamanbarang.html">Riwayat</a>
+          <a href="absensi.html" aria-current="page">Absensi</a>
+        </nav>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">Mode gelap</button>
+      </div>
+    </header>
+
+    <main id="atas">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="draft-note">Draf tampilan tanpa arahan visual. Data disimpan di penyimpanan lokal browser (localStorage).</p>
+        <h1 id="page-title">Absensi sie perlengkapan</h1>
+        <p class="intro-copy">Catat kehadiran anggota sie perlengkapan per tanggal dan sesi acara agar pembagian tugas jaga serta logistik tetap terpantau.</p>
+      </section>
+
+      <section class="session-bar" aria-label="Pilih tanggal dan sesi acara">
+        <div class="field">
+          <label for="session-date">Tanggal kegiatan</label>
+          <input id="session-date" type="date">
+        </div>
+        <div class="field">
+          <label for="session-name">Sesi / Shift acara</label>
+          <select id="session-name">
+            <option value="Loading / Persiapan">Loading / Persiapan</option>
+            <option value="Hari H - Pagi">Hari H - Pagi</option>
+            <option value="Hari H - Siang">Hari H - Siang</option>
+            <option value="Hari H - Malam">Hari H - Malam</option>
+            <option value="Bongkar / Selesai">Bongkar / Selesai</option>
+          </select>
+        </div>
+        <button class="btn" id="copy-roster" type="button">Salin anggota sesi terakhir</button>
+      </section>
+
+      <section class="summary-strip" aria-label="Ringkasan kehadiran sesi ini">
+        <div class="summary-item">
+          <span class="summary-label">Total anggota</span>
+          <strong class="summary-value" id="stat-total">0</strong>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Hadir</span>
+          <strong class="summary-value is-present" id="stat-present">0</strong>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Terlambat / Izin</span>
+          <strong class="summary-value" id="stat-late-excused">0</strong>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Tidak hadir</span>
+          <strong class="summary-value is-absent" id="stat-absent">0</strong>
+        </div>
+      </section>
+
+      <section aria-labelledby="attendance-form-title">
+        <div class="section-heading">
+          <h2 id="attendance-form-title">Catat kehadiran anggota</h2>
+          <p>Kolom bertanda <span class="required-mark" aria-hidden="true">*</span> wajib diisi</p>
+        </div>
+
+        <form class="form-panel" id="attendance-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="member-name">Nama anggota <span class="required-mark" aria-hidden="true">*</span></label>
+              <input id="member-name" name="member-name" type="text" placeholder="Contoh: Budi Santoso" required maxlength="100">
+            </div>
+
+            <div class="field">
+              <label for="member-role">Tugas / Penempatan <span class="field-hint">Opsional</span></label>
+              <input id="member-role" name="member-role" type="text" placeholder="Contoh: Jaga gudang, Audio, Proyektor" maxlength="100">
+            </div>
+
+            <div class="field">
+              <label for="member-status">Status kehadiran <span class="required-mark" aria-hidden="true">*</span></label>
+              <select id="member-status" name="member-status" required>
+                <option value="Hadir">Hadir</option>
+                <option value="Terlambat">Terlambat</option>
+                <option value="Izin">Izin</option>
+                <option value="Tidak hadir">Tidak hadir</option>
+                <option value="Belum dicek">Belum dicek</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="check-in-time">Jam datang <span class="field-hint">Opsional</span></label>
+              <input id="check-in-time" name="check-in-time" type="time">
+            </div>
+
+            <div class="field field--wide">
+              <label for="member-note">Catatan <span class="field-hint">Opsional</span></label>
+              <textarea id="member-note" name="member-note" rows="2" maxlength="300" placeholder="Contoh: Izin menyusul setelah kuliah jam 13.00"></textarea>
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <p class="privacy-note">Catatan absensi disimpan per tanggal dan sesi di browser ini.</p>
+            <button class="btn btn--primary" type="submit">Simpan kehadiran</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="attendance-section" aria-labelledby="attendance-list-title">
+        <div class="section-heading">
+          <h2 id="attendance-list-title">Daftar kehadiran sesi ini</h2>
+          <p id="attendance-count">Memuat catatan...</p>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-filters">
+            <div class="field">
+              <label for="search-member">Cari nama atau tugas</label>
+              <input id="search-member" type="search" placeholder="Cari anggota...">
+            </div>
+            <div class="field">
+              <label for="filter-status">Filter status</label>
+              <select id="filter-status">
+                <option value="all">Semua status</option>
+                <option value="Hadir">Hadir</option>
+                <option value="Terlambat">Terlambat</option>
+                <option value="Izin">Izin</option>
+                <option value="Tidak hadir">Tidak hadir</option>
+                <option value="Belum dicek">Belum dicek</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toolbar-actions">
+            <button class="btn btn--primary" id="export-csv" type="button">Ekspor CSV</button>
+            <button class="btn" id="print-attendance" type="button">Cetak</button>
+            <button class="btn btn--danger" id="clear-session" type="button">Hapus sesi ini</button>
+          </div>
+        </div>
+
+        <div id="attendance-content" aria-live="polite">
+          <div class="state-box">
+            <h3>Memuat daftar absensi</h3>
+            <p>Sedang membaca catatan kehadiran dari browser.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      Draf antarmuka admin sie perlengkapan. Data absensi dan peminjaman barang tersimpan secara lokal di browser.
+    </footer>
+  </div>
+
+  <script>
+    const ATTENDANCE_KEY = "makasi_attendance_v1";
+    const THEME_KEY = "makasi_theme_v1";
+
+    const themeToggle = document.querySelector("#theme-toggle");
+    const sessionDateInput = document.querySelector("#session-date");
+    const sessionNameSelect = document.querySelector("#session-name");
+    const copyRosterBtn = document.querySelector("#copy-roster");
+    const attendanceForm = document.querySelector("#attendance-form");
+    const memberNameInput = document.querySelector("#member-name");
+    const memberStatusSelect = document.querySelector("#member-status");
+    const checkInTimeInput = document.querySelector("#check-in-time");
+    const searchMemberInput = document.querySelector("#search-member");
+    const filterStatusSelect = document.querySelector("#filter-status");
+    const exportCsvBtn = document.querySelector("#export-csv");
+    const printAttendanceBtn = document.querySelector("#print-attendance");
+    const clearSessionBtn = document.querySelector("#clear-session");
+    const attendanceContent = document.querySelector("#attendance-content");
+    const attendanceCount = document.querySelector("#attendance-count");
+
+    const statTotal = document.querySelector("#stat-total");
+    const statPresent = document.querySelector("#stat-present");
+    const statLateExcused = document.querySelector("#stat-late-excused");
+    const statAbsent = document.querySelector("#stat-absent");
+
+    let records = [];
+    let loadError = "";
+    let nextId = 1;
+
+    function localDateString(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function currentTimeString(date = new Date()) {
+      const hours = String(date.getHours()).padStart(2, "0");
+      const minutes = String(date.getMinutes()).padStart(2, "0");
+      return `${hours}:${minutes}`;
+    }
+
+    function applyTheme(theme) {
+      const isDark = theme === "dark";
+      document.documentElement.dataset.theme = isDark ? "dark" : "light";
+      themeToggle.setAttribute("aria-pressed", String(isDark));
+      themeToggle.textContent = isDark ? "Mode terang" : "Mode gelap";
+    }
+
+    function loadSavedTheme() {
+      try {
+        const saved = window.localStorage.getItem(THEME_KEY);
+        if (saved === "dark" || saved === "light") {
+          applyTheme(saved);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    function loadRecords() {
+      loadError = "";
+      try {
+        const raw = window.localStorage.getItem(ATTENDANCE_KEY);
+        if (!raw) {
+          records = [];
+          nextId = 1;
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) {
+          throw new Error("Format data absensi tidak valid.");
+        }
+        records = parsed;
+        nextId = records.reduce((maxId, item) => Math.max(maxId, Number(item.id) || 0), 0) + 1;
+      } catch {
+        records = [];
+        loadError = "Data absensi di browser tidak dapat dibaca atau formatnya rusak.";
+      }
+    }
+
+    function saveRecords() {
+      try {
+        window.localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(records));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[character]);
+    }
+
+    function getSessionRecords() {
+      const date = sessionDateInput.value;
+      const session = sessionNameSelect.value;
+      return records.filter((item) => item.date === date && item.session === session);
+    }
+
+    function getFilteredSessionRecords(sessionRecords = getSessionRecords()) {
+      const query = searchMemberInput.value.trim().toLowerCase();
+      const statusFilter = filterStatusSelect.value;
+      return sessionRecords.filter((item) => {
+        if (query) {
+          const haystack = `${item.name || ""} ${item.role || ""} ${item.note || ""}`.toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+        if (statusFilter !== "all" && item.status !== statusFilter) return false;
+        return true;
+      });
+    }
+
+    function updateSummary(sessionRecords) {
+      const total = sessionRecords.length;
+      const present = sessionRecords.filter((item) => item.status === "Hadir").length;
+      const lateOrExcused = sessionRecords.filter((item) => item.status === "Terlambat" || item.status === "Izin").length;
+      const absent = sessionRecords.filter((item) => item.status === "Tidak hadir").length;
+
+      statTotal.textContent = String(total);
+      statPresent.textContent = String(present);
+      statLateExcused.textContent = String(lateOrExcused);
+      statAbsent.textContent = String(absent);
+    }
+
+    function statusClass(status) {
+      if (status === "Tidak hadir") return " is-absent";
+      if (status === "Belum dicek") return " is-pending";
+      return "";
+    }
+
+    function renderAttendance() {
+      if (loadError) {
+        updateSummary([]);
+        attendanceCount.textContent = "Gagal memuat data";
+        exportCsvBtn.disabled = true;
+        printAttendanceBtn.disabled = true;
+        clearSessionBtn.disabled = true;
+        attendanceContent.innerHTML = `
+          <div class="state-box is-error" role="alert">
+            <h3>Absensi tidak dapat dimuat</h3>
+            <p>${escapeHtml(loadError)}</p>
+          </div>`;
+        return;
+      }
+
+      const sessionRecords = getSessionRecords();
+      updateSummary(sessionRecords);
+
+      const hasOtherSession = records.some(
+        (item) => item.date !== sessionDateInput.value || item.session !== sessionNameSelect.value
+      );
+      copyRosterBtn.disabled = !hasOtherSession;
+
+      const filtered = getFilteredSessionRecords(sessionRecords);
+
+      exportCsvBtn.disabled = filtered.length === 0;
+      printAttendanceBtn.disabled = filtered.length === 0;
+      clearSessionBtn.disabled = sessionRecords.length === 0;
+
+      if (sessionRecords.length === 0) {
+        attendanceCount.textContent = "0 anggota tercatat";
+        attendanceContent.innerHTML = `
+          <div class="state-box">
+            <h3>Belum ada absensi untuk sesi ini</h3>
+            <p>Tambahkan anggota melalui formulir di atas${hasOtherSession ? ", atau salin daftar anggota dari sesi sebelumnya" : ""}.</p>
+          </div>`;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        attendanceCount.textContent = `0 dari ${sessionRecords.length} anggota`;
+        attendanceContent.innerHTML = `
+          <div class="state-box">
+            <h3>Tidak ada anggota yang cocok</h3>
+            <p>Ubah kata kunci pencarian atau pilih "Semua status" untuk melihat seluruh daftar.</p>
+            <button class="btn" type="button" data-action="reset-filter">Reset filter</button>
+          </div>`;
+        return;
+      }
+
+      attendanceCount.textContent = `Menampilkan ${filtered.length} dari ${sessionRecords.length} anggota`;
+
+      const itemsHtml = filtered.map((item) => {
+        const timeParts = [];
+        if (item.checkIn) timeParts.push(`Datang ${escapeHtml(item.checkIn)}`);
+        if (item.checkOut) timeParts.push(`Pulang ${escapeHtml(item.checkOut)}`);
+
+        return `
+          <li class="attendance-item">
+            <div>
+              <h3>${escapeHtml(item.name)}</h3>
+              <p class="attendance-meta">${item.role ? `Tugas: ${escapeHtml(item.role)}` : "Anggota sie perlengkapan"}</p>
+              ${item.note ? `<p class="attendance-meta"><strong>Catatan:</strong> ${escapeHtml(item.note)}</p>` : ""}
+              <div class="attendance-actions">
+                ${item.status !== "Hadir" ? `<button class="btn btn--primary" type="button" data-action="mark-present" data-id="${item.id}">Tandai Hadir</button>` : ""}
+                ${item.status !== "Tidak hadir" ? `<button class="btn" type="button" data-action="mark-absent" data-id="${item.id}">Tidak hadir</button>` : ""}
+                ${(item.status === "Hadir" || item.status === "Terlambat") && !item.checkOut ? `<button class="btn" type="button" data-action="checkout" data-id="${item.id}">Catat pulang</button>` : ""}
+                <button class="btn btn--danger" type="button" data-action="delete" data-id="${item.id}">Hapus</button>
+              </div>
+            </div>
+            <div class="attendance-status-col">
+              <span class="status-label${statusClass(item.status)}">${escapeHtml(item.status)}</span>
+              ${timeParts.length > 0 ? `<span class="time-info">${timeParts.join(" · ")}</span>` : ""}
+            </div>
+          </li>`;
+      }).join("");
+
+      attendanceContent.innerHTML = `<ul class="attendance-list">${itemsHtml}</ul>`;
+    }
+
+    function exportCsv() {
+      const rows = getFilteredSessionRecords();
+      if (rows.length === 0) return;
+
+      const headers = ["Tanggal", "Sesi", "Nama Anggota", "Tugas", "Status", "Jam Datang", "Jam Pulang", "Catatan"];
+      const escapeCsv = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+      const lines = [
+        headers.map(escapeCsv).join(","),
+        ...rows.map((item) => [
+          item.date,
+          item.session,
+          item.name,
+          item.role || "",
+          item.status,
+          item.checkIn || "",
+          item.checkOut || "",
+          item.note || ""
+        ].map(escapeCsv).join(","))
+      ];
+
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `absensi-perlengkapan-${sessionDateInput.value}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    memberNameInput.addEventListener("input", () => {
+      memberNameInput.setCustomValidity(memberNameInput.value.trim() ? "" : "Masukkan nama anggota.");
+    });
+
+    memberStatusSelect.addEventListener("change", () => {
+      if ((memberStatusSelect.value === "Hadir" || memberStatusSelect.value === "Terlambat") && !checkInTimeInput.value) {
+        checkInTimeInput.value = currentTimeString();
+      } else if (memberStatusSelect.value === "Izin" || memberStatusSelect.value === "Tidak hadir" || memberStatusSelect.value === "Belum dicek") {
+        checkInTimeInput.value = "";
+      }
+    });
+
+    attendanceForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!attendanceForm.reportValidity()) return;
+
+      const formData = new FormData(attendanceForm);
+      const status = String(formData.get("member-status"));
+      const checkIn = String(formData.get("check-in-time") || "");
+
+      records.push({
+        id: nextId++,
+        date: sessionDateInput.value,
+        session: sessionNameSelect.value,
+        name: String(formData.get("member-name")).trim(),
+        role: String(formData.get("member-role")).trim(),
+        status,
+        checkIn,
+        checkOut: "",
+        note: String(formData.get("member-note")).trim()
+      });
+
+      saveRecords();
+      attendanceForm.reset();
+      memberStatusSelect.value = "Hadir";
+      checkInTimeInput.value = currentTimeString();
+      renderAttendance();
+    });
+
+    copyRosterBtn.addEventListener("click", () => {
+      const currentDate = sessionDateInput.value;
+      const currentSession = sessionNameSelect.value;
+      const otherRecords = records.filter((item) => item.date !== currentDate || item.session !== currentSession);
+      if (otherRecords.length === 0) return;
+
+      const lastRecord = otherRecords[otherRecords.length - 1];
+      const sourceRoster = otherRecords.filter(
+        (item) => item.date === lastRecord.date && item.session === lastRecord.session
+      );
+      const existingNames = new Set(getSessionRecords().map((item) => item.name.toLowerCase()));
+
+      let added = 0;
+      sourceRoster.forEach((member) => {
+        if (existingNames.has(member.name.toLowerCase())) return;
+        records.push({
+          id: nextId++,
+          date: currentDate,
+          session: currentSession,
+          name: member.name,
+          role: member.role,
+          status: "Belum dicek",
+          checkIn: "",
+          checkOut: "",
+          note: ""
+        });
+        added += 1;
+      });
+
+      if (added > 0) {
+        saveRecords();
+        renderAttendance();
+      } else {
+        window.alert("Semua anggota dari sesi terakhir sudah ada di sesi ini.");
+      }
+    });
+
+    attendanceContent.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+      const btn = event.target.closest("button[data-action]");
+      if (!btn) return;
+
+      const action = btn.dataset.action;
+      if (action === "reset-filter") {
+        searchMemberInput.value = "";
+        filterStatusSelect.value = "all";
+        renderAttendance();
+        return;
+      }
+
+      const id = Number(btn.dataset.id);
+      const index = records.findIndex((item) => Number(item.id) === id);
+      if (index === -1) return;
+
+      const item = records[index];
+      if (action === "mark-present") {
+        item.status = "Hadir";
+        if (!item.checkIn) item.checkIn = currentTimeString();
+        saveRecords();
+        renderAttendance();
+      } else if (action === "mark-absent") {
+        item.status = "Tidak hadir";
+        item.checkIn = "";
+        item.checkOut = "";
+        saveRecords();
+        renderAttendance();
+      } else if (action === "checkout") {
+        item.checkOut = currentTimeString();
+        saveRecords();
+        renderAttendance();
+      } else if (action === "delete") {
+        if (!window.confirm(`Hapus catatan absensi "${item.name}"?`)) return;
+        records.splice(index, 1);
+        saveRecords();
+        renderAttendance();
+      }
+    });
+
+    [sessionDateInput, sessionNameSelect, searchMemberInput, filterStatusSelect].forEach((el) => {
+      el.addEventListener("input", renderAttendance);
+      el.addEventListener("change", renderAttendance);
+    });
+
+    exportCsvBtn.addEventListener("click", exportCsv);
+    printAttendanceBtn.addEventListener("click", () => window.print());
+
+    clearSessionBtn.addEventListener("click", () => {
+      const sessionRecords = getSessionRecords();
+      if (sessionRecords.length === 0) return;
+      if (!window.confirm(`Hapus seluruh ${sessionRecords.length} catatan absensi pada sesi ini?`)) return;
+      const date = sessionDateInput.value;
+      const session = sessionNameSelect.value;
+      records = records.filter((item) => !(item.date === date && item.session === session));
+      saveRecords();
+      renderAttendance();
+    });
+
+    themeToggle.addEventListener("click", () => {
+      const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      applyTheme(nextTheme);
+      try {
+        window.localStorage.setItem(THEME_KEY, nextTheme);
+      } catch {
+        // Ignore storage errors
+      }
+    });
+
+    window.addEventListener("storage", (event) => {
+      if (event.key === ATTENDANCE_KEY) {
+        loadRecords();
+        renderAttendance();
+      } else if (event.key === THEME_KEY && (event.newValue === "dark" || event.newValue === "light")) {
+        applyTheme(event.newValue);
+      }
+    });
+
+    loadSavedTheme();
+    sessionDateInput.value = localDateString();
+    checkInTimeInput.value = currentTimeString();
+    loadRecords();
+    renderAttendance();
+  </script>
+</body>
+</html>

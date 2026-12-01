@@ -613,6 +613,7 @@
         <nav aria-label="Navigasi halaman">
           <a href="index.html">Catat peminjaman</a>
           <a href="riwayatpeminjamanbarang.html" aria-current="page">Riwayat</a>
+          <a href="absensi.html">Absensi</a>
         </nav>
         <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">Mode gelap</button>
       </div>
@@ -785,16 +786,21 @@
 
     function formatDate(value) {
       if (!value) return "-";
+      const date = parseLocalDate(value);
+      if (Number.isNaN(date.getTime())) return "-";
       return new Intl.DateTimeFormat("id-ID", {
         day: "numeric",
         month: "long",
         year: "numeric"
-      }).format(parseLocalDate(value));
+      }).format(date);
     }
 
     function daysLate(entry) {
       if (!entry.returnedDate || !entry.returnDate) return 0;
-      const diffMs = parseLocalDate(entry.returnedDate).getTime() - parseLocalDate(entry.returnDate).getTime();
+      const returned = parseLocalDate(entry.returnedDate);
+      const planned = parseLocalDate(entry.returnDate);
+      if (Number.isNaN(returned.getTime()) || Number.isNaN(planned.getTime())) return 0;
+      const diffMs = returned.getTime() - planned.getTime();
       return Math.max(0, Math.round(diffMs / 86400000));
     }
 

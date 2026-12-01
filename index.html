@@ -439,11 +439,12 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-top: 12px;
+      clear: left;
     }
 
     .schedule-actions button,
     .edit-dialog-actions button {
-      min-height: 40px;
+      min-height: 44px;
       border: 1px solid var(--line);
       border-radius: 5px;
       padding: 8px 12px;
@@ -641,6 +642,7 @@
           <a href="#form-peminjaman">Formulir</a>
           <a href="#rencana-pengembalian">Rencana pengembalian</a>
           <a href="riwayatpeminjamanbarang.html">Riwayat</a>
+          <a href="absensi.html">Absensi</a>
         </nav>
         <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">Mode gelap</button>
       </div>
@@ -851,16 +853,18 @@
     }
 
     function parseLocalDate(value) {
-      const [year, month, day] = value.split("-").map(Number);
+      const [year, month, day] = String(value).split("-").map(Number);
       return new Date(year, month - 1, day);
     }
 
     function formatDate(value) {
+      const date = parseLocalDate(value);
+      if (Number.isNaN(date.getTime())) return "-";
       return new Intl.DateTimeFormat("id-ID", {
         day: "numeric",
         month: "long",
         year: "numeric"
-      }).format(parseLocalDate(value));
+      }).format(date);
     }
 
     function updateDateConstraints() {
@@ -890,7 +894,7 @@
           ? "Terlambat"
           : due ? "Jatuh tempo hari ini" : "Belum jatuh tempo";
         const image = entry.imageUrl
-          ? `<img src="${entry.imageUrl}" alt="" width="44" height="44" style="float:left;object-fit:cover;border-radius:4px;margin-right:12px">`
+          ? `<img src="${escapeHtml(entry.imageUrl)}" alt="" width="44" height="44" style="float:left;object-fit:cover;border-radius:4px;margin-right:12px">`
           : "";
 
         return `
@@ -1106,6 +1110,16 @@
         window.localStorage.setItem(THEME_KEY, nextTheme);
       } catch {
         // Ignore storage errors
+      }
+    });
+
+    window.addEventListener("storage", (event) => {
+      if (event.key === STORAGE_KEY) {
+        entries.splice(0, entries.length, ...loadEntries());
+        nextEntryId = entries.reduce((maxId, item) => Math.max(maxId, Number(item.id) || 0), 0) + 1;
+        renderSchedule();
+      } else if (event.key === THEME_KEY && (event.newValue === "dark" || event.newValue === "light")) {
+        applyTheme(event.newValue);
       }
     });
   </script>
