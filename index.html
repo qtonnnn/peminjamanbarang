@@ -5,9 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f2e9">
   <title>Form Peminjaman Barang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: light;
+      --font-reading: "Tiempos Text", "Tiempos", "Source Serif 4", Georgia, serif;
+      --font-interface: "Styrene A", "Styrene", "Archivo", Arial, sans-serif;
       --page: #f5f2e9;
       --surface: #fffefa;
       --surface-muted: #ece9df;
@@ -43,12 +48,32 @@
     }
 
     body {
-      min-width: 320px;
+      min-width: 0;
       margin: 0;
       background: var(--page);
       color: var(--ink);
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-family: var(--font-reading);
       line-height: 1.5;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    nav,
+    button,
+    input,
+    select,
+    textarea,
+    label,
+    .wordmark,
+    .status,
+    .status-label,
+    .summary-label,
+    .summary-value {
+      font-family: var(--font-interface);
     }
 
     button,
@@ -63,6 +88,13 @@
     textarea,
     button {
       font: inherit;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font-family: var(--font-interface);
     }
 
     a {
@@ -119,10 +151,52 @@
     }
 
     .topbar nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
       font-size: 0.9rem;
       font-weight: 600;
       text-decoration-thickness: 1px;
       text-underline-offset: 4px;
+    }
+
+    .topbar nav a[aria-current="page"] {
+      color: var(--ink);
+      text-decoration-thickness: 2px;
+    }
+
+    .nav-icon,
+    .nav-icon-wrap {
+      display: none;
+    }
+
+    .nav-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      margin-left: 6px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+      font-size: 0.74rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .nav-badge--alert {
+      background: var(--rust);
+      color: #fffefa;
+    }
+
+    :root[data-theme="dark"] .nav-badge--alert {
+      color: #17231d;
+    }
+
+    .nav-badge[hidden] {
+      display: none;
     }
 
     .theme-toggle {
@@ -451,6 +525,7 @@
       background: var(--surface);
       color: var(--ink);
       font: inherit;
+      font-family: var(--font-interface);
       font-size: 0.88rem;
       font-weight: 650;
     }
@@ -556,25 +631,117 @@
       .page-shell {
         width: min(100% - 24px, 520px);
         padding-top: 12px;
+        padding-bottom: calc(92px + env(safe-area-inset-bottom));
       }
 
       .topbar {
-        align-items: flex-start;
+        align-items: center;
+        flex-wrap: nowrap;
       }
 
       .topbar-actions {
-        align-items: flex-end;
-        flex-direction: column-reverse;
+        width: auto;
+        min-width: 0;
+        align-items: center;
+        flex-direction: row;
         gap: 8px;
       }
 
-      .topbar nav {
-        justify-content: flex-end;
-        gap: 12px;
+      .topbar .main-nav {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 40;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        align-items: end;
+        gap: 2px;
+        border-top: 1px solid var(--line);
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+        background: var(--surface);
       }
 
-      .topbar nav a {
-        font-size: 0.82rem;
+      .topbar .nav-link {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-height: 50px;
+        padding: 4px 2px;
+        border-radius: 6px;
+        color: var(--ink-muted);
+        font-size: 0.72rem;
+        font-weight: 650;
+        text-align: center;
+        text-decoration: none;
+      }
+
+      .topbar .nav-link[aria-current="page"] {
+        color: var(--green);
+      }
+
+      .topbar .nav-link:hover {
+        background: var(--surface-muted);
+      }
+
+      .nav-icon {
+        display: block;
+        flex: 0 0 auto;
+      }
+
+      .nav-link--primary {
+        color: var(--ink);
+        font-weight: 750;
+      }
+
+      .nav-link--primary .nav-icon-wrap {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 32px;
+        margin-top: -12px;
+        border: 2px solid var(--surface);
+        border-radius: 10px;
+        background: var(--green);
+        color: #fffefa;
+      }
+
+      :root[data-theme="dark"] .nav-link--primary .nav-icon-wrap {
+        color: #17231d;
+      }
+
+      .topbar .nav-link {
+        position: relative;
+      }
+
+      .topbar .nav-badge {
+        position: absolute;
+        top: 2px;
+        right: calc(50% - 22px);
+        min-width: 18px;
+        height: 18px;
+        margin-left: 0;
+        padding: 0 5px;
+        border: 1.5px solid var(--surface);
+        background: var(--green);
+        color: #fffefa;
+        font-size: 0.66rem;
+      }
+
+      :root[data-theme="dark"] .topbar .nav-badge {
+        color: #17231d;
+      }
+
+      .topbar .nav-badge--alert {
+        background: var(--rust);
+      }
+
+      .nav-link--primary .nav-badge {
+        top: -6px;
+        right: calc(50% - 26px);
       }
 
       .theme-toggle {
@@ -638,11 +805,32 @@
     <header class="topbar">
       <a class="wordmark" href="#atas">Peminjaman barang</a>
       <div class="topbar-actions">
-        <nav aria-label="Navigasi halaman">
-          <a href="#form-peminjaman">Formulir</a>
-          <a href="#rencana-pengembalian">Rencana pengembalian</a>
-          <a href="riwayatpeminjamanbarang.html">Riwayat</a>
-          <a href="absensi.html">Absensi</a>
+        <nav class="main-nav" aria-label="Navigasi halaman">
+          <a class="nav-link" href="dashboard.html">
+            <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
+            <span>Dashboard</span>
+            <span class="nav-badge nav-badge--alert" data-badge="dashboard" hidden></span>
+          </a>
+          <a class="nav-link" href="#rencana-pengembalian">
+            <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M9 11h6"/><path d="M9 15h4"/></svg>
+            <span>Aktif</span>
+            <span class="nav-badge" data-badge="active" hidden></span>
+          </a>
+          <a class="nav-link nav-link--primary" href="index.html" aria-current="page">
+            <span class="nav-icon-wrap" aria-hidden="true"><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
+            <span>Catat</span>
+            <span class="nav-badge" data-badge="today" hidden></span>
+          </a>
+          <a class="nav-link" href="riwayatpeminjamanbarang.html">
+            <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
+            <span>Riwayat</span>
+            <span class="nav-badge" data-badge="history" hidden></span>
+          </a>
+          <a class="nav-link" href="absensi.html">
+            <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="m16 11 2 2 4-4"/></svg>
+            <span>Absensi</span>
+            <span class="nav-badge" data-badge="attendance" hidden></span>
+          </a>
         </nav>
         <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">Mode gelap</button>
       </div>
@@ -825,6 +1013,38 @@
       } catch {
         // Ignore storage quota errors so UI remains usable
       }
+      updateNavBadges();
+    }
+
+    function updateNavBadges() {
+      const today = localDateString();
+      const activeList = entries.filter((item) => !item.returnedDate);
+      const counts = {
+        dashboard: activeList.filter((item) => item.returnDate <= today).length,
+        active: activeList.length,
+        today: entries.filter((item) => item.borrowDate === today).length,
+        history: entries.filter((item) => Boolean(item.returnedDate)).length,
+        attendance: 0
+      };
+      try {
+        const rawAttendance = window.localStorage.getItem("makasi_attendance_v1");
+        const parsedAttendance = rawAttendance ? JSON.parse(rawAttendance) : [];
+        if (Array.isArray(parsedAttendance)) {
+          counts.attendance = parsedAttendance.filter((item) => item && item.date === today && item.status === "Hadir").length;
+        }
+      } catch {
+        counts.attendance = 0;
+      }
+      document.querySelectorAll("[data-badge]").forEach((badge) => {
+        const value = counts[badge.dataset.badge] || 0;
+        if (value > 0) {
+          badge.textContent = value > 99 ? "99+" : String(value);
+          badge.hidden = false;
+        } else {
+          badge.hidden = true;
+          badge.textContent = "";
+        }
+      });
     }
 
     function applyTheme(theme) {
@@ -951,6 +1171,7 @@
     returnDateInput.value = localDateString();
     updateDateConstraints();
     renderSchedule();
+    updateNavBadges();
 
     [
       [itemNameInput, "Masukkan nama barang."],
@@ -1118,6 +1339,9 @@
         entries.splice(0, entries.length, ...loadEntries());
         nextEntryId = entries.reduce((maxId, item) => Math.max(maxId, Number(item.id) || 0), 0) + 1;
         renderSchedule();
+        updateNavBadges();
+      } else if (event.key === "makasi_attendance_v1") {
+        updateNavBadges();
       } else if (event.key === THEME_KEY && (event.newValue === "dark" || event.newValue === "light")) {
         applyTheme(event.newValue);
       }
