@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS `borrow_entries` (
   `item_condition` VARCHAR(500) NOT NULL DEFAULT '',
   `image_url` MEDIUMTEXT DEFAULT NULL,
   `returned_date` DATE DEFAULT NULL,
+  `last_reminded_at` DATETIME DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_return_date` (`return_date`),
   KEY `idx_returned_date` (`returned_date`)
@@ -32,7 +33,9 @@ CREATE TABLE IF NOT EXISTS `attendance` (
   `check_in` VARCHAR(5) NOT NULL DEFAULT '',
   `check_out` VARCHAR(5) NOT NULL DEFAULT '',
   `note` VARCHAR(300) NOT NULL DEFAULT '',
+  `nim_key` VARCHAR(30) GENERATED ALWAYS AS (NULLIF(`nim`, '')) VIRTUAL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_date_session_nim` (`date`, `session`, `nim_key`),
   KEY `idx_date_session` (`date`, `session`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -47,5 +50,6 @@ CREATE TABLE IF NOT EXISTS `qr_sessions` (
   `date` DATE NOT NULL,
   `session` VARCHAR(50) NOT NULL,
   `token` VARCHAR(16) NOT NULL,
+  `expires_at` DATETIME NOT NULL,
   PRIMARY KEY (`date`, `session`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

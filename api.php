@@ -4,9 +4,12 @@
 declare(strict_types=1);
 
 require __DIR__ . '/includes/db.php';
+require __DIR__ . '/includes/fonnte.php';
 
 // php.ini XAMPP memakai Europe/Berlin; samakan dengan jam browser & MySQL (WIB).
 date_default_timezone_set('Asia/Jakarta');
+
+const QR_TOKEN_TTL_SECONDS = 7200;
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -95,6 +98,13 @@ function time_value(array $in, string $key): string
     return $value;
 }
 
+function validate_time_range(string $checkIn, string $checkOut): void
+{
+    if ($checkIn !== '' && $checkOut !== '' && $checkOut < $checkIn) {
+        fail('Jam pulang tidak boleh lebih awal dari jam datang.');
+    }
+}
+
 function status_req(array $in): string
 {
     $value = trim((string) ($in['status'] ?? ''));
@@ -118,6 +128,7 @@ function entry_out(array $row): array
         'condition' => $row['item_condition'],
         'imageUrl' => $row['image_url'],
         'returnedDate' => $row['returned_date'],
+        'lastRemindedAt' => $row['last_reminded_at'] ?? null,
     ];
 }
 
@@ -140,6 +151,21 @@ function att_out(array $row): array
 function member_out(array $row): array
 {
     return ['nim' => $row['nim'], 'name' => $row['name'], 'role' => $row['role']];
+}
+
+function find_active_qr_session(PDO $pdo, string $date, string $session): ?array
+{
+    $stmt = $pdo->prepare('SELECT `token`, `expires_at` FROM `qr_sessions` WHERE `date` = ? AND `session` = ?');
+    $stmt->execute([$date, $session]);
+    $row = $stmt->fetch();
+    if (!$row) {
+        return null;
+    }
+    $expiresAt = strtotime((string) $row['expires_at']);
+    if ($expiresAt === false || $expiresAt <= time()) {
+        return null;
+    }
+    return $row;
 }
 
 function find_entry(PDO $pdo, int $id): array
@@ -180,7 +206,9 @@ try {
                 out($pdo->query('SELECT * FROM `members` ORDER BY `nim`')->fetchAll() ?: []);
             case 'qr_sessions':
                 $sessions = [];
-                foreach ($pdo->query('SELECT * FROM `qr_sessions`') as $row) {
+                $stmt = $pdo->prepare('SELECT `date`, `session`, `token` FROM `qr_sessions` WHERE `expires_at` > ?');
+                $stmt->execute([date('Y-m-d H:i:s')]);
+                foreach ($stmt->fetchAll() as $row) {
                     $sessions[$row['date'] . '::' . $row['session']] = $row['token'];
                 }
                 out($sessions);
@@ -207,11 +235,10 @@ try {
                 $date = (string) ($_GET['date'] ?? '');
                 $session = (string) ($_GET['session'] ?? '');
                 $token = (string) ($_GET['token'] ?? '');
-                $stmt = $pdo->prepare('SELECT `token` FROM `qr_sessions` WHERE `date` = ? AND `session` = ?');
-                $stmt->execute([$date, $session]);
-                $stored = $stmt->fetchColumn();
-                $valid = $date !== '' && $session !== '' && $token !== ''
-                    && $stored !== false && hash_equals((string) $stored, $token);
+                $qrRow = ($date !== '' && $session !== '' && $token !== '')
+                    ? find_active_qr_session($pdo, $date, $session)
+                    : null;
+                $valid = $qrRow !== null && hash_equals((string) $qrRow['token'], $token);
                 out(['valid' => $valid, 'date' => $date, 'session' => $session]);
         }
         fail('Aksi tidak dikenal.', 404);
@@ -286,7 +313,30 @@ try {
                 $count = $pdo->exec('DELETE FROM `borrow_entries` WHERE `returned_date` IS NOT NULL');
                 out(['deleted' => (int) $count]);
 
+            case 'entry.remind':
+                $entry = find_entry($pdo, id_req($in));
+                $res = fonnte_remind_entry($pdo, $entry);
+                if (!$res['ok']) {
+                    fail((string) $res['error'], 400);
+                }
+                out([
+                    'ok' => true,
+                    'entry' => entry_out($res['entry']),
+                    'fonnte' => $res['response'],
+                ]);
+
+            case 'entry.remind_due':
+                $force = !empty($in['force']);
+                $res = fonnte_remind_due_entries($pdo, $force);
+                if (!$res['ok'] && $res['sent'] === 0 && $res['skipped'] === 0) {
+                    fail((string) $res['error'], 400);
+                }
+                out($res);
+
             case 'attendance.create':
+                $checkIn = time_value($in, 'checkIn');
+                $checkOut = time_value($in, 'checkOut');
+                validate_time_range($checkIn, $checkOut);
                 $stmt = $pdo->prepare(
                     'INSERT INTO `attendance` (`date`, `session`, `nim`, `name`, `role`, `status`, `check_in`, `check_out`, `note`)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
@@ -298,27 +348,31 @@ try {
                     str_req($in, 'name', 100),
                     str_opt($in, 'role', 100),
                     status_req($in),
-                    time_value($in, 'checkIn'),
-                    time_value($in, 'checkOut'),
+                    $checkIn,
+                    $checkOut,
                     str_opt($in, 'note', 300),
                 ]);
                 out(att_out(find_attendance($pdo, (int) $pdo->lastInsertId())), 201);
 
             case 'attendance.update':
-                find_attendance($pdo, id_req($in));
+                $existing = find_attendance($pdo, id_req($in));
                 $sets = [];
                 $params = [];
+                $nextCheckIn = (string) $existing['check_in'];
+                $nextCheckOut = (string) $existing['check_out'];
                 if (array_key_exists('status', $in)) {
                     $sets[] = '`status` = ?';
                     $params[] = status_req($in);
                 }
                 if (array_key_exists('checkIn', $in)) {
+                    $nextCheckIn = time_value($in, 'checkIn');
                     $sets[] = '`check_in` = ?';
-                    $params[] = time_value($in, 'checkIn');
+                    $params[] = $nextCheckIn;
                 }
                 if (array_key_exists('checkOut', $in)) {
+                    $nextCheckOut = time_value($in, 'checkOut');
                     $sets[] = '`check_out` = ?';
-                    $params[] = time_value($in, 'checkOut');
+                    $params[] = $nextCheckOut;
                 }
                 if (array_key_exists('note', $in)) {
                     $sets[] = '`note` = ?';
@@ -327,6 +381,7 @@ try {
                 if (!$sets) {
                     fail('Tidak ada perubahan yang dikirim.');
                 }
+                validate_time_range($nextCheckIn, $nextCheckOut);
                 $params[] = $in['id'];
                 $pdo->prepare('UPDATE `attendance` SET ' . implode(', ', $sets) . ' WHERE `id` = ?')->execute($params);
                 out(att_out(find_attendance($pdo, id_req($in))));
@@ -347,7 +402,7 @@ try {
                 $session = str_req($in, 'session', 50);
                 $sourceDate = date_req($in, 'sourceDate');
                 $sourceSession = str_req($in, 'sourceSession', 50);
-                $stmt = $pdo->prepare('SELECT `name`, `role` FROM `attendance` WHERE `date` = ? AND `session` = ? ORDER BY `id`');
+                $stmt = $pdo->prepare('SELECT `nim`, `name`, `role` FROM `attendance` WHERE `date` = ? AND `session` = ? ORDER BY `id`');
                 $stmt->execute([$sourceDate, $sourceSession]);
                 $source = $stmt->fetchAll();
                 if (!$source) {
@@ -357,14 +412,14 @@ try {
                 $stmt->execute([$date, $session]);
                 $existing = array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
                 $insert = $pdo->prepare(
-                    'INSERT INTO `attendance` (`date`, `session`, `name`, `role`, `status`) VALUES (?, ?, ?, ?, \'Belum dicek\')'
+                    'INSERT INTO `attendance` (`date`, `session`, `nim`, `name`, `role`, `status`) VALUES (?, ?, ?, ?, ?, \'Belum dicek\')'
                 );
                 $added = 0;
                 foreach ($source as $member) {
                     if (in_array(strtolower($member['name']), $existing, true)) {
                         continue;
                     }
-                    $insert->execute([$date, $session, $member['name'], $member['role']]);
+                    $insert->execute([$date, $session, $member['nim'], $member['name'], $member['role']]);
                     $existing[] = strtolower($member['name']);
                     $added++;
                 }
@@ -376,10 +431,8 @@ try {
                 $token = str_req($in, 'token', 16);
                 $nim = str_req($in, 'nim', 30);
 
-                $stmt = $pdo->prepare('SELECT `token` FROM `qr_sessions` WHERE `date` = ? AND `session` = ?');
-                $stmt->execute([$date, $session]);
-                $stored = $stmt->fetchColumn();
-                if ($stored === false || !hash_equals((string) $stored, $token)) {
+                $qrRow = find_active_qr_session($pdo, $date, $session);
+                if ($qrRow === null || !hash_equals((string) $qrRow['token'], $token)) {
                     fail('Sesi QR tidak valid atau sudah kedaluwarsa. Silakan scan ulang QR Code absensi.', 403);
                 }
 
@@ -390,36 +443,91 @@ try {
                     fail('NIM "' . $nim . '" tidak terdaftar di database sie perlengkapan. Silakan periksa kembali dan ulangi input.', 404);
                 }
 
-                $stmt = $pdo->prepare(
-                    'SELECT `check_in` FROM `attendance`
-                     WHERE `date` = ? AND `session` = ? AND (`nim` = ? OR LOWER(`name`) = LOWER(?))
-                     LIMIT 1'
-                );
-                $stmt->execute([$date, $session, $member['nim'], $member['name']]);
-                $existingCheckIn = $stmt->fetchColumn();
-                if ($existingCheckIn !== false) {
+                $pdo->beginTransaction();
+                try {
+                    $stmt = $pdo->prepare(
+                        'SELECT `id`, `nim`, `role`, `check_in`, `note` FROM `attendance`
+                         WHERE `date` = ? AND `session` = ? AND (`nim` = ? OR LOWER(`name`) = LOWER(?))
+                         LIMIT 1 FOR UPDATE'
+                    );
+                    $stmt->execute([$date, $session, $member['nim'], $member['name']]);
+                    $existingRow = $stmt->fetch();
+                    if ($existingRow && trim((string) $existingRow['check_in']) !== '') {
+                        $pdo->commit();
+                        out([
+                            'already' => true,
+                            'checkIn' => (string) $existingRow['check_in'],
+                            'member' => member_out($member),
+                            'date' => $date,
+                            'session' => $session,
+                        ]);
+                    }
+
+                    $now = date('H:i');
+                    $qrNote = 'Check-in QR (NIM: ' . $member['nim'] . ')';
+                    if ($existingRow) {
+                        $stmt = $pdo->prepare(
+                            'UPDATE `attendance`
+                             SET `nim` = ?, `role` = ?, `status` = \'Hadir\', `check_in` = ?, `note` = ?
+                             WHERE `id` = ?'
+                        );
+                        $stmt->execute([
+                            $member['nim'],
+                            trim((string) $existingRow['role']) !== '' ? $existingRow['role'] : $member['role'],
+                            $now,
+                            trim((string) $existingRow['note']) !== '' ? $existingRow['note'] : $qrNote,
+                            $existingRow['id'],
+                        ]);
+                        $pdo->commit();
+                        out([
+                            'already' => false,
+                            'checkIn' => $now,
+                            'member' => member_out($member),
+                            'date' => $date,
+                            'session' => $session,
+                        ]);
+                    }
+
+                    $stmt = $pdo->prepare(
+                        'INSERT INTO `attendance` (`date`, `session`, `nim`, `name`, `role`, `status`, `check_in`, `note`)
+                         VALUES (?, ?, ?, ?, ?, \'Hadir\', ?, ?)'
+                    );
+                    $stmt->execute([$date, $session, $member['nim'], $member['name'], $member['role'], $now, $qrNote]);
+                    $pdo->commit();
                     out([
-                        'already' => true,
-                        'checkIn' => (string) $existingCheckIn,
+                        'already' => false,
+                        'checkIn' => $now,
                         'member' => member_out($member),
                         'date' => $date,
                         'session' => $session,
-                    ]);
+                    ], 201);
+                } catch (PDOException $e) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
+                        $stmt = $pdo->prepare(
+                            'SELECT `check_in` FROM `attendance`
+                             WHERE `date` = ? AND `session` = ? AND (`nim` = ? OR LOWER(`name`) = LOWER(?))
+                             LIMIT 1'
+                        );
+                        $stmt->execute([$date, $session, $member['nim'], $member['name']]);
+                        $existingCheckIn = $stmt->fetchColumn();
+                        out([
+                            'already' => true,
+                            'checkIn' => $existingCheckIn !== false ? (string) $existingCheckIn : '',
+                            'member' => member_out($member),
+                            'date' => $date,
+                            'session' => $session,
+                        ]);
+                    }
+                    throw $e;
+                } catch (Throwable $e) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    throw $e;
                 }
-
-                $now = date('H:i');
-                $stmt = $pdo->prepare(
-                    'INSERT INTO `attendance` (`date`, `session`, `nim`, `name`, `role`, `status`, `check_in`, `note`)
-                     VALUES (?, ?, ?, ?, ?, \'Hadir\', ?, ?)'
-                );
-                $stmt->execute([$date, $session, $member['nim'], $member['name'], $member['role'], $now, 'Check-in QR (NIM: ' . $member['nim'] . ')']);
-                out([
-                    'already' => false,
-                    'checkIn' => $now,
-                    'member' => member_out($member),
-                    'date' => $date,
-                    'session' => $session,
-                ], 201);
 
             case 'member.create':
                 $nim = str_req($in, 'nim', 30);
@@ -441,15 +549,22 @@ try {
             case 'qr_session.create':
                 $date = date_req($in, 'date');
                 $session = str_req($in, 'session', 50);
-                $stmt = $pdo->prepare('SELECT `token` FROM `qr_sessions` WHERE `date` = ? AND `session` = ?');
-                $stmt->execute([$date, $session]);
-                $token = $stmt->fetchColumn();
-                if ($token === false) {
-                    $token = bin2hex(random_bytes(4));
-                    $stmt = $pdo->prepare('INSERT INTO `qr_sessions` (`date`, `session`, `token`) VALUES (?, ?, ?)');
-                    $stmt->execute([$date, $session, $token]);
+                $qrRow = find_active_qr_session($pdo, $date, $session);
+                if ($qrRow !== null) {
+                    out([
+                        'token' => (string) $qrRow['token'],
+                        'expiresAt' => (string) $qrRow['expires_at'],
+                    ]);
                 }
-                out(['token' => (string) $token]);
+                $token = bin2hex(random_bytes(4));
+                $expiresAt = date('Y-m-d H:i:s', time() + QR_TOKEN_TTL_SECONDS);
+                $stmt = $pdo->prepare(
+                    'INSERT INTO `qr_sessions` (`date`, `session`, `token`, `expires_at`)
+                     VALUES (?, ?, ?, ?)
+                     ON DUPLICATE KEY UPDATE `token` = VALUES(`token`), `expires_at` = VALUES(`expires_at`)'
+                );
+                $stmt->execute([$date, $session, $token, $expiresAt]);
+                out(['token' => $token, 'expiresAt' => $expiresAt]);
         }
         fail('Aksi tidak dikenal.', 404);
     }
@@ -463,6 +578,9 @@ try {
     }
     if ($driverCode === 1146) {
         fail('Tabel database belum ada. Impor makasi.sql lewat phpMyAdmin terlebih dahulu.', 500);
+    }
+    if ($driverCode === 1062) {
+        fail('Data absensi dengan kombinasi tanggal, sesi, dan NIM tersebut sudah ada.', 409);
     }
     if (in_array($driverCode, [1045, 2002, 2006], true)) {
         fail('MySQL tidak dapat dihubungi. Pastikan modul Apache dan MySQL XAMPP sudah berjalan.', 500);

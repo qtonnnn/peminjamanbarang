@@ -561,6 +561,7 @@
     .attendance-section {
       border-top: 2px solid var(--green);
       padding-top: 24px;
+      margin-bottom: 28px;
     }
 
     .toolbar {
@@ -1037,6 +1038,46 @@
         </div>
       </section>
 
+      <section class="attendance-section" aria-labelledby="attendance-list-title">
+        <div class="section-heading">
+          <h2 id="attendance-list-title">Daftar kehadiran sesi ini</h2>
+          <p id="attendance-count">Memuat catatan...</p>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-filters">
+            <div class="field">
+              <label for="search-member">Cari nama atau tugas</label>
+              <input id="search-member" type="search" placeholder="Cari anggota...">
+            </div>
+            <div class="field">
+              <label for="filter-status">Filter status</label>
+              <select id="filter-status">
+                <option value="all">Semua status</option>
+                <option value="Hadir">Hadir</option>
+                <option value="Terlambat">Terlambat</option>
+                <option value="Izin">Izin</option>
+                <option value="Tidak hadir">Tidak hadir</option>
+                <option value="Belum dicek">Belum dicek</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toolbar-actions">
+            <button class="btn btn--primary" id="export-csv" type="button">Ekspor CSV</button>
+            <button class="btn" id="print-attendance" type="button">Cetak</button>
+            <button class="btn btn--danger" id="clear-session" type="button">Hapus sesi ini</button>
+          </div>
+        </div>
+
+        <div id="attendance-content" aria-live="polite">
+          <div class="state-box">
+            <h3>Memuat daftar absensi</h3>
+            <p>Sedang membaca catatan kehadiran dari database.</p>
+          </div>
+        </div>
+      </section>
+
       <section aria-labelledby="attendance-form-title">
         <div class="section-heading">
           <h2 id="attendance-form-title">Catat kehadiran anggota</h2>
@@ -1082,46 +1123,6 @@
             <button class="btn btn--primary" type="submit">Simpan kehadiran</button>
           </div>
         </form>
-      </section>
-
-      <section class="attendance-section" aria-labelledby="attendance-list-title">
-        <div class="section-heading">
-          <h2 id="attendance-list-title">Daftar kehadiran sesi ini</h2>
-          <p id="attendance-count">Memuat catatan...</p>
-        </div>
-
-        <div class="toolbar">
-          <div class="toolbar-filters">
-            <div class="field">
-              <label for="search-member">Cari nama atau tugas</label>
-              <input id="search-member" type="search" placeholder="Cari anggota...">
-            </div>
-            <div class="field">
-              <label for="filter-status">Filter status</label>
-              <select id="filter-status">
-                <option value="all">Semua status</option>
-                <option value="Hadir">Hadir</option>
-                <option value="Terlambat">Terlambat</option>
-                <option value="Izin">Izin</option>
-                <option value="Tidak hadir">Tidak hadir</option>
-                <option value="Belum dicek">Belum dicek</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="toolbar-actions">
-            <button class="btn btn--primary" id="export-csv" type="button">Ekspor CSV</button>
-            <button class="btn" id="print-attendance" type="button">Cetak</button>
-            <button class="btn btn--danger" id="clear-session" type="button">Hapus sesi ini</button>
-          </div>
-        </div>
-
-        <div id="attendance-content" aria-live="polite">
-          <div class="state-box">
-            <h3>Memuat daftar absensi</h3>
-            <p>Sedang membaca catatan kehadiran dari database.</p>
-          </div>
-        </div>
       </section>
     </main>
 

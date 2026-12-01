@@ -959,8 +959,8 @@
           </div>
         </div>
         <aside class="reminder-note" aria-label="Informasi pengingat admin">
-          <strong>Pengingat untuk admin</strong>
-          <p>Saat tanggal pengembalian tiba, admin perlu diberi tahu melalui email atau WhatsApp. Pengiriman notifikasi belum aktif dan memerlukan integrasi backend.</p>
+          <strong>Pengingat WhatsApp Admin (Fonnte)</strong>
+          <p>Notifikasi jatuh tempo dikirim ke nomor WhatsApp admin (<code>FONNTE_ADMIN_PHONE</code> di <code>includes/fonnte.php</code>) agar admin dapat menghubungi pemilik barang secara manual.</p>
         </aside>
       </section>
     </main>
@@ -1163,8 +1163,10 @@
               <p>${entry.quantity} barang · Pemilik: ${escapeHtml(entry.owner)}</p>
               ${entry.purpose ? `<p><strong>Keperluan:</strong> ${escapeHtml(entry.purpose)}</p>` : ""}
               ${entry.condition ? `<p><strong>Kondisi saat dipinjam:</strong> ${escapeHtml(entry.condition)}</p>` : ""}
+              ${entry.lastRemindedAt ? `<p><strong>Terakhir diingatkan WA:</strong> ${escapeHtml(entry.lastRemindedAt)}</p>` : ""}
               <div class="schedule-actions">
                 <button class="return-button" type="button" data-action="return" data-entry-id="${entry.id}">Tandai Dikembalikan</button>
+                <button type="button" data-action="remind" data-entry-id="${entry.id}">Kirim WA ke Admin</button>
                 <button type="button" data-action="edit" data-entry-id="${entry.id}">Edit</button>
                 <button type="button" data-action="delete" data-entry-id="${entry.id}">Hapus</button>
               </div>
@@ -1178,7 +1180,7 @@
 
       const dueCount = sortedEntries.filter((entry) => entry.returnDate <= today).length;
       const reminder = dueCount > 0
-        ? `<p class="reminder-note" role="status"><strong>Perlu perhatian admin</strong>Ada ${dueCount} rencana pengembalian yang jatuh tempo atau terlewat. Email/WhatsApp belum dikirim pada draf ini.</p>`
+        ? `<div class="reminder-note" role="status"><strong>Perlu perhatian admin</strong><p>Ada ${dueCount} rencana pengembalian yang jatuh tempo atau terlewat.</p><div class="schedule-actions" style="margin-top:10px"><button class="return-button" type="button" data-action="remind-due">Kirim Rekap WA ke Admin</button></div></div>`
         : "";
 
       scheduleContent.innerHTML = `<ul class="schedule-list">${items}</ul>${reminder}`;
@@ -1244,11 +1246,46 @@
       const actionButton = event.target.closest("button[data-action]");
       if (!actionButton) return;
 
+      if (actionButton.dataset.action === "remind-due") {
+        const originalText = actionButton.textContent;
+        actionButton.disabled = true;
+        actionButton.textContent = "Mengirim WA...";
+        try {
+          const result = await api("entry.remind_due", {});
+          await loadEntries();
+          renderSchedule();
+          window.alert(
+            `Rekap pengingat WA ke admin selesai diproses.\nDilaporkan: ${result.sent}\nDilewati (sudah dilaporkan hari ini): ${result.skipped}\nGagal: ${result.failed}`
+          );
+        } catch (error) {
+          window.alert(error.message);
+        } finally {
+          actionButton.disabled = false;
+          actionButton.textContent = originalText;
+        }
+        return;
+      }
+
       const entryId = Number(actionButton.dataset.entryId);
       const entry = entries.find((item) => item.id === entryId);
       if (!entry) return;
 
-      if (actionButton.dataset.action === "return") {
+      if (actionButton.dataset.action === "remind") {
+        const originalText = actionButton.textContent;
+        actionButton.disabled = true;
+        actionButton.textContent = "Mengirim WA...";
+        try {
+          const result = await api("entry.remind", { id: entry.id });
+          entry.lastRemindedAt = result.entry.lastRemindedAt;
+          renderSchedule();
+          window.alert(`Pengingat WA untuk "${entry.name}" berhasil dikirim ke admin.`);
+        } catch (error) {
+          window.alert(error.message);
+        } finally {
+          actionButton.disabled = false;
+          actionButton.textContent = originalText;
+        }
+      } else if (actionButton.dataset.action === "return") {
         try {
           const updated = await api("entry.return", { id: entry.id });
           entry.returnedDate = updated.returnedDate;
