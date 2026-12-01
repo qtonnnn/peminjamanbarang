@@ -309,6 +309,109 @@
       color: var(--rust);
     }
 
+    .qr-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .panel-box {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: clamp(16px, 3vw, 22px);
+      background: var(--surface);
+    }
+
+    .panel-box h2 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-copy {
+      margin: 0 0 14px;
+      color: var(--ink-muted);
+      font-size: 0.88rem;
+    }
+
+    .qr-preview {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      margin-top: 14px;
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+    }
+
+    .qr-canvas-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 156px;
+      height: 156px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #ffffff;
+      flex: 0 0 auto;
+    }
+
+    .qr-canvas-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .qr-meta {
+      min-width: 0;
+      flex: 1 1 180px;
+    }
+
+    .qr-url {
+      margin: 0 0 10px;
+      color: var(--ink-muted);
+      font-size: 0.8rem;
+      word-break: break-all;
+    }
+
+    .roster-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .roster-list {
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid var(--line);
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .roster-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--line);
+      padding: 8px 0;
+      font-size: 0.88rem;
+    }
+
+    .roster-item strong {
+      display: block;
+    }
+
+    .roster-item span {
+      display: block;
+      color: var(--ink-muted);
+      font-size: 0.8rem;
+    }
+
     .section-heading {
       display: flex;
       align-items: baseline;
@@ -604,6 +707,10 @@
       .summary-strip {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
+
+      .qr-grid {
+        grid-template-columns: 1fr;
+      }
     }
 
     @media (max-width: 620px) {
@@ -892,6 +999,44 @@
         </div>
       </section>
 
+      <section class="qr-grid" aria-label="QR Code absensi dan daftar NIM">
+        <div class="panel-box">
+          <h2>QR Code absensi sesi</h2>
+          <p class="panel-copy">Buat QR Code untuk tanggal dan sesi terpilih. User yang scan akan diarahkan ke halaman input NIM (mode debugging localStorage).</p>
+          <button class="btn btn--primary" id="generate-qr-btn" type="button">Buat QR Absensi</button>
+          <div class="qr-preview" id="qr-preview" hidden>
+            <div class="qr-canvas-box" id="qr-canvas-box" aria-label="QR Code absensi"></div>
+            <div class="qr-meta">
+              <p class="qr-url" id="qr-url-text"></p>
+              <a class="btn" id="qr-test-link" href="checkin.html" target="_blank" rel="noopener noreferrer">Buka halaman check-in</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <h2>Daftar NIM terdaftar</h2>
+          <p class="panel-copy">Set NIM anggota sie perlengkapan yang diizinkan absen lewat QR.</p>
+          <form id="roster-form">
+            <div class="roster-form-grid">
+              <div class="field">
+                <label for="roster-nim">NIM <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="roster-nim" name="roster-nim" type="text" placeholder="Contoh: 2301001" required maxlength="30">
+              </div>
+              <div class="field">
+                <label for="roster-name">Nama <span class="required-mark" aria-hidden="true">*</span></label>
+                <input id="roster-name" name="roster-name" type="text" placeholder="Contoh: Budi Santoso" required maxlength="100">
+              </div>
+              <div class="field field--wide">
+                <label for="roster-role">Tugas <span class="field-hint">Opsional</span></label>
+                <input id="roster-role" name="roster-role" type="text" placeholder="Contoh: Audio / Gudang" maxlength="100">
+              </div>
+            </div>
+            <button class="btn" type="submit">Tambahkan NIM</button>
+          </form>
+          <ul class="roster-list" id="roster-list" aria-live="polite"></ul>
+        </div>
+      </section>
+
       <section aria-labelledby="attendance-form-title">
         <div class="section-heading">
           <h2 id="attendance-form-title">Catat kehadiran anggota</h2>
@@ -985,8 +1130,11 @@
     </footer>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
   <script>
     const ATTENDANCE_KEY = "makasi_attendance_v1";
+    const MEMBERS_KEY = "makasi_members_v1";
+    const QR_SESSIONS_KEY = "makasi_qr_sessions_v1";
     const THEME_KEY = "makasi_theme_v1";
 
     const themeToggle = document.querySelector("#theme-toggle");
@@ -1010,7 +1158,19 @@
     const statLateExcused = document.querySelector("#stat-late-excused");
     const statAbsent = document.querySelector("#stat-absent");
 
+    const generateQrBtn = document.querySelector("#generate-qr-btn");
+    const qrPreview = document.querySelector("#qr-preview");
+    const qrCanvasBox = document.querySelector("#qr-canvas-box");
+    const qrUrlText = document.querySelector("#qr-url-text");
+    const qrTestLink = document.querySelector("#qr-test-link");
+    const rosterForm = document.querySelector("#roster-form");
+    const rosterNimInput = document.querySelector("#roster-nim");
+    const rosterNameInput = document.querySelector("#roster-name");
+    const rosterListEl = document.querySelector("#roster-list");
+
     let records = [];
+    let members = [];
+    let qrSessions = {};
     let loadError = "";
     let nextId = 1;
 
@@ -1072,6 +1232,87 @@
       } catch {
         // Ignore storage errors
       }
+    }
+
+    function loadMembers() {
+      try {
+        const raw = window.localStorage.getItem(MEMBERS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        members = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        members = [];
+      }
+    }
+
+    function saveMembers() {
+      try {
+        window.localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    function loadQrSessions() {
+      try {
+        const raw = window.localStorage.getItem(QR_SESSIONS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        qrSessions = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+      } catch {
+        qrSessions = {};
+      }
+    }
+
+    function saveQrSessions() {
+      try {
+        window.localStorage.setItem(QR_SESSIONS_KEY, JSON.stringify(qrSessions));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    function renderRoster() {
+      if (members.length === 0) {
+        rosterListEl.innerHTML = `<li class="roster-item"><span>Belum ada NIM terdaftar. Tambahkan NIM di atas sebelum uji coba scan QR.</span></li>`;
+        return;
+      }
+      rosterListEl.innerHTML = members.map((member) => `
+        <li class="roster-item">
+          <div>
+            <strong>${escapeHtml(member.nim)} · ${escapeHtml(member.name)}</strong>
+            <span>${member.role ? escapeHtml(member.role) : "Anggota sie perlengkapan"}</span>
+          </div>
+          <button class="btn btn--danger" type="button" data-action="delete-member" data-nim="${escapeHtml(member.nim)}">Hapus</button>
+        </li>`).join("");
+    }
+
+    function sessionKey(date, session) {
+      return `${date}::${session}`;
+    }
+
+    function renderCurrentQr() {
+      const key = sessionKey(sessionDateInput.value, sessionNameSelect.value);
+      const token = qrSessions[key];
+      if (!token) {
+        qrPreview.hidden = true;
+        return;
+      }
+      const checkInUrl = new URL("checkin.html", window.location.href);
+      checkInUrl.searchParams.set("date", sessionDateInput.value);
+      checkInUrl.searchParams.set("session", sessionNameSelect.value);
+      checkInUrl.searchParams.set("token", token);
+      const urlString = checkInUrl.toString();
+
+      qrUrlText.textContent = urlString;
+      qrTestLink.href = urlString;
+      if (typeof window.qrcode === "function") {
+        const qr = window.qrcode(0, "M");
+        qr.addData(urlString);
+        qr.make();
+        qrCanvasBox.innerHTML = qr.createSvgTag({ scalable: true, margin: 0 });
+      } else {
+        qrCanvasBox.textContent = "QR offline (klik link di samping untuk uji coba)";
+      }
+      qrPreview.hidden = false;
     }
 
     function escapeHtml(value) {
@@ -1398,6 +1639,55 @@
       el.addEventListener("change", renderAttendance);
     });
 
+    [sessionDateInput, sessionNameSelect].forEach((el) => {
+      el.addEventListener("change", renderCurrentQr);
+    });
+
+    generateQrBtn.addEventListener("click", () => {
+      const key = sessionKey(sessionDateInput.value, sessionNameSelect.value);
+      if (!qrSessions[key]) {
+        qrSessions[key] = Math.random().toString(36).slice(2, 10);
+        saveQrSessions();
+      }
+      renderCurrentQr();
+    });
+
+    [
+      [rosterNimInput, "Masukkan NIM anggota."],
+      [rosterNameInput, "Masukkan nama anggota."]
+    ].forEach(([input, msg]) => {
+      input.addEventListener("input", () => {
+        input.setCustomValidity(input.value.trim() ? "" : msg);
+      });
+    });
+
+    rosterForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!rosterForm.reportValidity()) return;
+      const formData = new FormData(rosterForm);
+      const nim = String(formData.get("roster-nim")).trim();
+      const name = String(formData.get("roster-name")).trim();
+      const role = String(formData.get("roster-role")).trim();
+      if (members.some((m) => m.nim.toLowerCase() === nim.toLowerCase())) {
+        window.alert(`NIM "${nim}" sudah terdaftar.`);
+        return;
+      }
+      members.push({ nim, name, role });
+      saveMembers();
+      rosterForm.reset();
+      renderRoster();
+    });
+
+    rosterListEl.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+      const btn = event.target.closest('button[data-action="delete-member"]');
+      if (!btn) return;
+      const nim = btn.dataset.nim;
+      members = members.filter((m) => m.nim !== nim);
+      saveMembers();
+      renderRoster();
+    });
+
     exportCsvBtn.addEventListener("click", exportCsv);
     printAttendanceBtn.addEventListener("click", () => window.print());
 
@@ -1437,6 +1727,10 @@
     sessionDateInput.value = localDateString();
     checkInTimeInput.value = currentTimeString();
     loadRecords();
+    loadMembers();
+    loadQrSessions();
+    renderRoster();
+    renderCurrentQr();
     renderAttendance();
   </script>
 </body>

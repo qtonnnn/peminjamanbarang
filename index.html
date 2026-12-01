@@ -456,6 +456,34 @@
       padding-top: 25px;
     }
 
+    .schedule-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .schedule-toolbar .field {
+      flex: 1 1 240px;
+    }
+
+    .schedule-toolbar-reset {
+      min-height: 48px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 8px 14px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-weight: 650;
+    }
+
+    .schedule-toolbar-reset:hover:not(:disabled) {
+      border-color: var(--green);
+      background: var(--surface-muted);
+    }
+
     .schedule-list {
       display: grid;
       gap: 10px;
@@ -853,7 +881,7 @@
           <div class="form-grid">
             <div class="field field--wide">
               <span class="field-label">Foto barang <span class="field-hint">Opsional, ambil foto atau unggah gambar dari perangkat.</span></span>
-              <input class="visually-hidden" id="item-image" name="item-image" type="file" accept="image/*" capture="environment">
+              <input class="visually-hidden" id="item-image" name="item-image" type="file" accept="image/*">
               <label class="image-picker" for="item-image">
                 <img class="image-preview" id="image-preview" alt="Pratinjau gambar barang yang dipilih" width="68" height="68">
                 <span class="image-picker-copy">
@@ -916,6 +944,13 @@
         <div class="section-heading">
           <h2 id="return-title">Rencana pengembalian</h2>
           <p>Tanggal jatuh tempo dari barang yang dicatat</p>
+        </div>
+        <div class="schedule-toolbar">
+          <div class="field">
+            <label for="active-search">Cari nama barang atau pemilik</label>
+            <input id="active-search" type="search" placeholder="Contoh: Proyektor atau Budi">
+          </div>
+          <button class="schedule-toolbar-reset" id="reset-active-search" type="button" disabled>Reset</button>
         </div>
         <div id="schedule-content" aria-live="polite">
           <div class="empty-state">
@@ -980,6 +1015,8 @@
     const imageTitle = document.querySelector("#image-picker-title");
     const imageHint = document.querySelector("#image-picker-hint");
     const scheduleContent = document.querySelector("#schedule-content");
+    const activeSearchInput = document.querySelector("#active-search");
+    const resetActiveSearchBtn = document.querySelector("#reset-active-search");
     const borrowDateInput = document.querySelector("#borrow-date");
     const returnDateInput = document.querySelector("#return-date");
     const itemNameInput = document.querySelector("#item-name");
@@ -1097,6 +1134,9 @@
 
     function renderSchedule() {
       const activeEntries = entries.filter((entry) => !entry.returnedDate);
+      const query = activeSearchInput.value.trim().toLowerCase();
+      resetActiveSearchBtn.disabled = !query;
+
       if (activeEntries.length === 0) {
         scheduleContent.innerHTML = `
           <div class="empty-state">
@@ -1106,8 +1146,24 @@
         return;
       }
 
+      const filteredEntries = query
+        ? activeEntries.filter((entry) => {
+          const haystack = `${entry.name || ""} ${entry.owner || ""}`.toLowerCase();
+          return haystack.includes(query);
+        })
+        : activeEntries;
+
+      if (filteredEntries.length === 0) {
+        scheduleContent.innerHTML = `
+          <div class="empty-state">
+            <h3>Tidak ada peminjaman aktif yang cocok</h3>
+            <p>Tidak ditemukan barang atau pemilik yang sesuai dengan "${escapeHtml(activeSearchInput.value.trim())}".</p>
+          </div>`;
+        return;
+      }
+
       const today = localDateString();
-      const sortedEntries = [...activeEntries].sort((a, b) => a.returnDate.localeCompare(b.returnDate));
+      const sortedEntries = [...filteredEntries].sort((a, b) => a.returnDate.localeCompare(b.returnDate));
       const items = sortedEntries.map((entry) => {
         const due = entry.returnDate <= today;
         const statusText = entry.returnDate < today
@@ -1185,6 +1241,13 @@
     });
 
     borrowDateInput.addEventListener("change", updateDateConstraints);
+    activeSearchInput.addEventListener("input", renderSchedule);
+    activeSearchInput.addEventListener("search", renderSchedule);
+    resetActiveSearchBtn.addEventListener("click", () => {
+      activeSearchInput.value = "";
+      renderSchedule();
+      activeSearchInput.focus();
+    });
 
     scheduleContent.addEventListener("click", (event) => {
       if (!(event.target instanceof Element)) return;
@@ -1318,6 +1381,7 @@
       imageTitle.textContent = "Ambil atau unggah foto";
       imageHint.textContent = "Ketuk untuk mengambil foto atau memilih gambar";
       updateDateConstraints();
+      activeSearchInput.value = "";
       renderSchedule();
       document.querySelector("#rencana-pengembalian").scrollIntoView({ behavior: "smooth", block: "start" });
     });
