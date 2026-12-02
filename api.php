@@ -10,6 +10,7 @@ require __DIR__ . '/includes/fonnte.php';
 date_default_timezone_set('Asia/Jakarta');
 
 const QR_TOKEN_TTL_SECONDS = 7200;
+const CHECKIN_FAILURE_LIMIT = 10;
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -176,6 +177,69 @@ function save_capture(string $dataUrl, string $kind, string $nim): string
     return 'uploads/attendance/' . $filename;
 }
 
+function checkin_rate_limit_keys(string $date, string $session): array
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    return [
+        hash('sha256', $ip),
+        hash('sha256', $date . "\0" . $session),
+    ];
+}
+
+function assert_checkin_rate_limit(PDO $pdo, string $date, string $session): void
+{
+    [$ipHash, $sessionHash] = checkin_rate_limit_keys($date, $session);
+    $stmt = $pdo->prepare(
+        'SELECT GREATEST(1, TIMESTAMPDIFF(SECOND, NOW(), `blocked_until`))
+         FROM `checkin_attempt_limits`
+         WHERE `ip_hash` = ? AND `session_hash` = ? AND `blocked_until` > NOW()'
+    );
+    $stmt->execute([$ipHash, $sessionHash]);
+    $retryAfter = $stmt->fetchColumn();
+    if ($retryAfter !== false) {
+        header('Retry-After: ' . (int) $retryAfter);
+        fail('Terlalu banyak percobaan NIM gagal. Silakan coba lagi setelah beberapa menit.', 429);
+    }
+}
+
+function record_checkin_failure(PDO $pdo, string $date, string $session): int
+{
+    [$ipHash, $sessionHash] = checkin_rate_limit_keys($date, $session);
+    $pdo->exec(
+        'DELETE FROM `checkin_attempt_limits`
+         WHERE `window_started_at` < DATE_SUB(NOW(), INTERVAL 1 DAY)'
+    );
+    $stmt = $pdo->prepare(
+        'INSERT INTO `checkin_attempt_limits`
+            (`ip_hash`, `session_hash`, `window_started_at`, `failed_attempts`, `blocked_until`)
+         VALUES (?, ?, NOW(), 1, NULL)
+         ON DUPLICATE KEY UPDATE
+            `blocked_until` = IF(
+                `window_started_at` < DATE_SUB(NOW(), INTERVAL 15 MINUTE),
+                NULL,
+                IF(`failed_attempts` >= ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE), `blocked_until`)
+            ),
+            `failed_attempts` = IF(
+                `window_started_at` < DATE_SUB(NOW(), INTERVAL 15 MINUTE),
+                1,
+                `failed_attempts` + 1
+            ),
+            `window_started_at` = IF(
+                `window_started_at` < DATE_SUB(NOW(), INTERVAL 15 MINUTE),
+                NOW(),
+                `window_started_at`
+            )'
+    );
+    $stmt->execute([$ipHash, $sessionHash, CHECKIN_FAILURE_LIMIT - 1]);
+
+    $stmt = $pdo->prepare(
+        'SELECT `failed_attempts` FROM `checkin_attempt_limits`
+         WHERE `ip_hash` = ? AND `session_hash` = ?'
+    );
+    $stmt->execute([$ipHash, $sessionHash]);
+    return (int) $stmt->fetchColumn();
+}
+
 function member_out(array $row): array
 {
     return ['nim' => $row['nim'], 'name' => $row['name'], 'role' => $row['role']];
@@ -223,19 +287,6 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 try {
     $pdo = db();
-
-    if (!$pdo->query("SHOW COLUMNS FROM `attendance` LIKE 'selfie_path'")->fetch()) {
-        $pdo->exec(
-            'ALTER TABLE `attendance`
-             ADD COLUMN `selfie_path` VARCHAR(255) NOT NULL DEFAULT "" AFTER `note`'
-        );
-    }
-    if (!$pdo->query("SHOW COLUMNS FROM `attendance` LIKE 'environment_path'")->fetch()) {
-        $pdo->exec(
-            'ALTER TABLE `attendance`
-             ADD COLUMN `environment_path` VARCHAR(255) NOT NULL DEFAULT "" AFTER `selfie_path`'
-        );
-    }
 
     if ($method === 'GET') {
         switch ($action) {
@@ -292,11 +343,15 @@ try {
                 if ($qrRow === null || !hash_equals((string) $qrRow['token'], $token)) {
                     fail('Sesi QR tidak valid atau sudah kedaluwarsa.', 403);
                 }
+                assert_checkin_rate_limit($pdo, $date, $session);
 
                 $stmt = $pdo->prepare('SELECT `nim`, `name`, `role` FROM `members` WHERE `nim` = ? LIMIT 1');
                 $stmt->execute([$nim]);
                 $member = $stmt->fetch();
                 if (!$member) {
+                    if (record_checkin_failure($pdo, $date, $session) >= CHECKIN_FAILURE_LIMIT) {
+                        fail('Terlalu banyak percobaan NIM gagal. Silakan coba lagi setelah beberapa menit.', 429);
+                    }
                     fail('NIM tidak terdaftar.', 404);
                 }
                 out(member_out($member));
@@ -497,11 +552,15 @@ try {
                 if ($qrRow === null || !hash_equals((string) $qrRow['token'], $token)) {
                     fail('Sesi QR tidak valid atau sudah kedaluwarsa. Silakan scan ulang QR Code absensi.', 403);
                 }
+                assert_checkin_rate_limit($pdo, $date, $session);
 
                 $stmt = $pdo->prepare('SELECT * FROM `members` WHERE `nim` = ? LIMIT 1');
                 $stmt->execute([$nim]);
                 $member = $stmt->fetch();
                 if (!$member) {
+                    if (record_checkin_failure($pdo, $date, $session) >= CHECKIN_FAILURE_LIMIT) {
+                        fail('Terlalu banyak percobaan NIM gagal. Silakan coba lagi setelah beberapa menit.', 429);
+                    }
                     fail('NIM "' . $nim . '" tidak terdaftar di database sie perlengkapan. Silakan periksa kembali dan ulangi input.', 404);
                 }
 

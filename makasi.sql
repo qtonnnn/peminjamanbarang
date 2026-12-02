@@ -55,3 +55,13 @@ CREATE TABLE IF NOT EXISTS `qr_sessions` (
   `expires_at` DATETIME NOT NULL,
   PRIMARY KEY (`date`, `session`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `checkin_attempt_limits` (
+  `ip_hash` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `session_hash` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `window_started_at` DATETIME NOT NULL,
+  `failed_attempts` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  `blocked_until` DATETIME DEFAULT NULL,
+  PRIMARY KEY (`ip_hash`, `session_hash`),
+  KEY `idx_window_started_at` (`window_started_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

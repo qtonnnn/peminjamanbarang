@@ -5,6 +5,11 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Forbidden');
+}
+
 require __DIR__ . '/includes/db.php';
 require __DIR__ . '/includes/fonnte.php';
 

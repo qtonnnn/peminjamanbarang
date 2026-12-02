@@ -168,22 +168,8 @@ function fonnte_send(string $target, string $message): array
     ];
 }
 
-function ensure_reminder_column(PDO $pdo): void
-{
-    static $checked = false;
-    if ($checked) {
-        return;
-    }
-    $stmt = $pdo->query("SHOW COLUMNS FROM `borrow_entries` LIKE 'last_reminded_at'");
-    if (!$stmt->fetch()) {
-        $pdo->exec('ALTER TABLE `borrow_entries` ADD COLUMN `last_reminded_at` DATETIME DEFAULT NULL AFTER `returned_date`');
-    }
-    $checked = true;
-}
-
 function fonnte_remind_entry(PDO $pdo, array $entry): array
 {
-    ensure_reminder_column($pdo);
     if (!empty($entry['returned_date'])) {
         return ['ok' => false, 'error' => 'Barang sudah dikembalikan.', 'entry' => $entry];
     }
@@ -211,7 +197,6 @@ function fonnte_remind_entry(PDO $pdo, array $entry): array
 
 function fonnte_remind_due_entries(PDO $pdo, bool $force = false): array
 {
-    ensure_reminder_column($pdo);
     if (!fonnte_is_configured()) {
         return [
             'ok' => false,
