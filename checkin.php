@@ -370,6 +370,7 @@
     </footer>
   </div>
 
+  <script src="includes/image-compression.js"></script>
   <script>
     const THEME_KEY = "makasi_theme_v1";
 
@@ -521,12 +522,14 @@
       const submitCheckin = document.querySelector("#submit-checkin");
 
       let nimValid = false;
+      let validatedNim = "";
       let selfieData = "";
       let environmentData = "";
       let environmentPromise = null;
       let faceStream = null;
       let locationStream = null;
       let validationTimer = null;
+      let nimValidationId = 0;
 
       function stopStream(stream) {
         if (!stream) return;
@@ -537,9 +540,9 @@
         submitCheckin.disabled = !(nimValid && selfieData !== "");
       }
 
-      async function validateNim() {
-        const nim = nimInput.value.trim();
+      function resetCheckinCapture() {
         nimValid = false;
+        validatedNim = "";
         selfieData = "";
         environmentData = "";
         environmentPromise = null;
@@ -553,7 +556,12 @@
         startFaceBtn.hidden = false;
         captureFaceBtn.hidden = true;
         updateSubmitState();
+      }
 
+      async function validateNim() {
+        const nim = nimInput.value.trim();
+        const validationId = ++nimValidationId;
+        resetCheckinCapture();
         nimStatus.className = "nim-status";
         if (!nim) {
           nimStatus.textContent = "";
@@ -563,11 +571,14 @@
         nimStatus.textContent = "Memeriksa NIM...";
         try {
           const member = await api("validate_nim", { date, session, token, nim });
+          if (validationId !== nimValidationId || nim !== nimInput.value.trim()) return;
           nimValid = true;
+          validatedNim = nim;
           nimStatus.className = "nim-status is-valid";
           nimStatus.textContent = `NIM benar: ${member.name}`;
           faceSection.hidden = false;
         } catch (error) {
+          if (validationId !== nimValidationId || nim !== nimInput.value.trim()) return;
           nimStatus.className = "nim-status is-error";
           nimStatus.textContent = error.message;
         }
@@ -584,12 +595,7 @@
       }
 
       function captureVideoFrame(video) {
-        const canvas = document.createElement("canvas");
-        canvas.width = video.videoWidth || 1280;
-        canvas.height = video.videoHeight || 960;
-        const context = canvas.getContext("2d");
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        return canvas.toDataURL("image/jpeg", 0.82);
+        return window.compressImageData(video);
       }
 
       async function captureEnvironmentSilently() {
@@ -613,7 +619,7 @@
 
           await new Promise((resolve) => window.setTimeout(resolve, 450));
           if (bgEnvVideo.readyState >= 2 && bgEnvVideo.videoWidth > 0) {
-            environmentData = captureVideoFrame(bgEnvVideo);
+            environmentData = await captureVideoFrame(bgEnvVideo);
           }
         } catch {
           // Abaikan error kamera belakang agar tidak terlihat oleh user
@@ -626,6 +632,10 @@
 
       nimInput.addEventListener("input", () => {
         window.clearTimeout(validationTimer);
+        nimValidationId += 1;
+        resetCheckinCapture();
+        nimStatus.className = "nim-status";
+        nimStatus.textContent = nimInput.value.trim() ? "Memeriksa NIM..." : "";
         validationTimer = window.setTimeout(validateNim, 450);
       });
 
@@ -644,9 +654,14 @@
         }
       });
 
-      captureFaceBtn.addEventListener("click", () => {
+      captureFaceBtn.addEventListener("click", async () => {
         if (faceVideo.readyState < 2) return;
-        selfieData = captureVideoFrame(faceVideo);
+        try {
+          selfieData = await captureVideoFrame(faceVideo);
+        } catch (error) {
+          feedback.innerHTML = `<div class="notice" role="alert"><strong>Foto gagal diproses</strong><p>${escapeHtml(error.message)}</p></div>`;
+          return;
+        }
         stopStream(faceStream);
         faceStream = null;
         faceVideo.hidden = true;
@@ -662,10 +677,12 @@
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
         const nim = nimInput.value.trim();
-        if (!nim) {
-          nimInput.setCustomValidity("Masukkan NIM terlebih dahulu.");
-          nimInput.reportValidity();
-          nimInput.setCustomValidity("");
+        if (!nim || !nimValid || nim !== validatedNim || !selfieData) {
+          feedback.innerHTML = `
+            <div class="notice" role="alert">
+              <strong>Absensi belum siap dikirim</strong>
+              <p>Pastikan NIM sudah terverifikasi dan foto wajah sudah diambil.</p>
+            </div>`;
           return;
         }
 

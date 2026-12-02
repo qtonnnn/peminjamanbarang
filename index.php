@@ -1004,6 +1004,7 @@
     </footer>
   </div>
 
+  <script src="includes/image-compression.js"></script>
   <script>
     const form = document.querySelector("#borrow-form");
     const imageInput = document.querySelector("#item-image");
@@ -1026,6 +1027,8 @@
     const THEME_KEY = "makasi_theme_v1";
     const entries = [];
     let previewUrl = "";
+    let imageSelectionId = 0;
+    let imageCompressionPromise = Promise.resolve();
 
     async function api(action, body) {
       const options = body
@@ -1351,35 +1354,32 @@
       updateNavBadges();
     });
 
-    function readImageThumbnail(file) {
-      return new Promise((resolve) => {
+    function readCompressedImage(file) {
+      return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
           const img = new Image();
-          img.onload = () => {
-            const maxDim = 240;
-            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, Math.round(img.width * scale));
-            canvas.height = Math.max(1, Math.round(img.height * scale));
-            const ctx = canvas.getContext("2d");
-            if (!ctx) {
-              resolve(String(reader.result));
-              return;
+          img.onload = async () => {
+            try {
+              resolve(await window.compressImageData(img, { maxDimension: 240 }));
+            } catch (error) {
+              reject(error);
             }
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", 0.78));
           };
-          img.onerror = () => resolve(String(reader.result));
+          img.onerror = () => reject(new Error("File gambar tidak dapat dibuka."));
           img.src = String(reader.result);
         };
-        reader.onerror = () => resolve("");
+        reader.onerror = () => reject(new Error("File gambar gagal dibaca."));
         reader.readAsDataURL(file);
       });
     }
 
-    imageInput.addEventListener("change", async () => {
+    imageInput.addEventListener("change", () => {
+      const selectionId = ++imageSelectionId;
       const file = imageInput.files[0];
+      previewUrl = "";
+      imagePreview.removeAttribute("src");
+      imagePreview.classList.remove("is-visible");
       if (!file) return;
       if (!file.type.startsWith("image/")) {
         imageInput.setCustomValidity("Pilih file gambar.");
@@ -1389,12 +1389,24 @@
         return;
       }
       imageInput.setCustomValidity("");
-      previewUrl = await readImageThumbnail(file);
-      if (!previewUrl) return;
-      imagePreview.src = previewUrl;
-      imagePreview.classList.add("is-visible");
       imageTitle.textContent = file.name;
-      imageHint.textContent = "Foto siap ditambahkan ke catatan";
+      imageHint.textContent = "Sedang mengompres foto...";
+      imageCompressionPromise = (async () => {
+        try {
+          const compressedImage = await readCompressedImage(file);
+          if (selectionId !== imageSelectionId) return;
+          previewUrl = compressedImage;
+          imagePreview.src = previewUrl;
+          imagePreview.classList.add("is-visible");
+          imageHint.textContent = "Foto dikompres otomatis dan siap ditambahkan ke catatan";
+        } catch (error) {
+          if (selectionId !== imageSelectionId) return;
+          previewUrl = "";
+          imageInput.value = "";
+          imageHint.textContent = "Foto gagal diproses. Silakan pilih gambar lain.";
+          window.alert(error.message);
+        }
+      })();
     });
 
     form.addEventListener("submit", async (event) => {
@@ -1402,8 +1414,15 @@
       updateDateConstraints();
       if (!form.reportValidity()) return;
 
+      while (true) {
+        const selectionId = imageSelectionId;
+        await imageCompressionPromise;
+        if (selectionId === imageSelectionId) break;
+      }
+
       const formData = new FormData(form);
       let created;
+      imageInput.disabled = true;
       try {
         created = await api("entry.create", {
           name: String(formData.get("item-name")).trim(),
@@ -1417,12 +1436,15 @@
           imageUrl: previewUrl
         });
       } catch (error) {
+        imageInput.disabled = false;
         window.alert(error.message);
         return;
       }
       entries.push(created);
 
       form.reset();
+      imageSelectionId += 1;
+      imageInput.disabled = false;
       borrowDateInput.value = localDateString();
       returnDateInput.value = localDateString();
       previewUrl = "";
